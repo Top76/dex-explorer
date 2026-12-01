@@ -142,6 +142,35 @@ do
 	]], owner)
 	run.MouseButton1Click:Fire()
 	assert(named("Status").Text == "Execution completed", named("Status").Text)
+	local guest = {script = {}, assert = assert, select = select, getfenv = getfenv}
+	local calls = 0
+	guest.record = function(value)
+		calls += 1
+		assert(value == child)
+	end
+	deps.env.loadstring = function(text)
+		local chunk, err = loadstring(text)
+		if not chunk then return nil, err end
+		setfenv(chunk, guest)
+		return function(...) return chunk(...) end
+	end
+	cf:SetText([[record(script:WaitForChild("ex"))
+		assert(getfenv().script == script)
+		assert(select("#", ...) == 0)
+		assert((function() return script:FindFirstChild("ex").Parent end)() == script)
+		do local script = "shadow" assert(script == "shadow") end
+		return -- trailing comment]])
+	run.MouseButton1Click:Fire()
+	assert(named("Status").Text == "Execution completed" and calls == 1, named("Status").Text)
+	assert(guest.script ~= owner, "the compiler's shared script binding stays untouched")
+	cf:SetText("local =")
+	run.MouseButton1Click:Fire()
+	assert(named("Status").Text:find("Compile error:", 1, true) and calls == 1)
+	service.RunService = {IsStudio = function() return false end}
+	guest.original = guest.script
+	cf:SetText("assert(script == original)")
+	run.MouseButton1Click:Fire()
+	assert(named("Status").Text == "Execution completed", named("Status").Text)
 	editor.CloseDocument(tab)
 	editor.SelectDocument(other)
 	deps.env.loadstring, service.RunService = previousCompiler, previousService

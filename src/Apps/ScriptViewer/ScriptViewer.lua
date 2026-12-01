@@ -1210,8 +1210,14 @@ local function CreateModule()
 		button(toolbar, "Find", 274, 44, function()
 			openFind(false)
 		end)
+		local checkedCompiler, forwardsChunk
+		local function BindStudioChunk(fn, owner)
+			local globals = getfenv(fn)
+			setfenv(fn, setmetatable({ script = owner }, { __index = globals, __newindex = globals }))
+		end
 		execute = button(toolbar, "Run", 322, 42, function()
-			if not env.loadstring then
+			local compile = env.loadstring
+			if not compile then
 				return
 			end
 			local source = codeFrame:GetText()
@@ -1220,15 +1226,25 @@ local function CreateModule()
 			local bindOwner = owner ~= nil and service.RunService:IsStudio()
 			message("Running…")
 			task.spawn(function()
-				local ok, fn, err = pcall(env.loadstring, source)
+				local ok, fn, err = pcall(compile, source)
 				if not ok or type(fn) ~= "function" then
 					message("Compile error: " .. tostring(ok and err or fn), true)
 					return
 				end
 				local success, result = pcall(function()
 					if bindOwner then
-						local globals = getfenv(fn)
-						setfenv(fn, setmetatable({ script = owner }, { __index = globals, __newindex = globals }))
+						if checkedCompiler ~= compile then
+							local marker = {}
+							local probe = assert(compile("return script"))
+							BindStudioChunk(probe, marker)
+							forwardsChunk = probe() ~= marker
+							checkedCompiler = compile
+						end
+						if forwardsChunk then
+							local factory = assert(compile("return function(...) " .. source .. "\nend"))
+							fn = factory()
+						end
+						BindStudioChunk(fn, owner)
 					end
 					return fn()
 				end)
