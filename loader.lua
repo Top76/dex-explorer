@@ -1,7 +1,7 @@
 --!strict
 
-local ref="935a0ccaad64c6405a3bf456d83bfbe3757bb3ed"
-local base="https://raw.githubusercontent.com/wooxps/dex-explorer/"..ref.."/"
+local ref="9260c5b7da196dd7c189c8cd6faf0f0b2fc13be2"
+local base="https://raw.githubusercontent.com/Top76/dex-explorer/"..ref.."/"
 local path="dex-explorer/runtime/"..ref..".lua"
 local chunk
 if type(readfile)=="function" then
