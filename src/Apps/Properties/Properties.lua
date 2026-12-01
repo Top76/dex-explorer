@@ -1,6 +1,5 @@
 --!strict
 
-
 ------------------------------ Variables ------------------------------
 
 local Main, Lib, Apps, Settings
@@ -336,14 +335,18 @@ local function CreateModule()
 								if subPropCount > 0 and firstVal ~= propVal then
 									for sPropInd = 1, subPropCount do
 										local mapInd = sPropInd + 1
-										if conflictMap[mapInd] then continue end
+										if conflictMap[mapInd] then
+											continue
+										end
 										local indexes = indexNames[sPropInd]
 										if not indexes then
 											indexes = stringSplit(subProps[sPropInd], ".")
 											indexNames[sPropInd] = indexes
 											local component = firstVal
 											for _, name in indexes do
-												if not component then break end
+												if not component then
+													break
+												end
 												component = component[name]
 											end
 											firstComponents[sPropInd] = component
@@ -351,7 +354,9 @@ local function CreateModule()
 
 										local component = propVal
 										for _, name in indexes do
-											if not component then break end
+											if not component then
+												break
+											end
 											component = component[name]
 										end
 										if firstComponents[sPropInd] ~= component then
@@ -393,11 +398,15 @@ local function CreateModule()
 	local pluginRows = {}
 	local pluginRefreshPending = false
 	local function refreshPluginRows()
-		if not window or pluginRefreshPending then return end
+		if not window or pluginRefreshPending then
+			return
+		end
 		pluginRefreshPending = true
 		task.defer(function()
 			pluginRefreshPending = false
-			if Main.Alive then Properties.ShowExplorerProps() end
+			if Main.Alive then
+				Properties.ShowExplorerProps()
+			end
 		end)
 	end
 
@@ -415,24 +424,35 @@ local function CreateModule()
 				row.Read = nil
 				refreshPluginRows()
 			end
-		end, refreshPluginRows
+		end,
+			refreshPluginRows
 	end
 
 	local function appendPluginRows(selection)
-		if #pluginRows == 0 or #selection == 0 then return end
+		if #pluginRows == 0 or #selection == 0 then
+			return
+		end
 		local objects = table.create(#selection)
-		for i, node in ipairs(selection) do objects[i] = node.Obj end
+		for i, node in ipairs(selection) do
+			objects[i] = node.Obj
+		end
 		table.freeze(objects)
 		for _, row in ipairs(table.clone(pluginRows)) do
-			if not row.Read then continue end
+			if not row.Read then
+				continue
+			end
 			local thread = coroutine.create(row.Read)
 			local ok, value = coroutine.resume(thread, objects)
 			if coroutine.status(thread) ~= "dead" then
 				coroutine.close(thread)
 			elseif ok and row.Read and type(value) == "string" then
 				props[#props + 1] = {
-					Class = "Plugin/" .. row.Owner, Name = row.Name, Category = "Plugins",
-					SpecialRow = "Plugin", PluginText = row.Name .. ": " .. value, Tags = {},
+					Class = "Plugin/" .. row.Owner,
+					Name = row.Name,
+					Category = "Plugins",
+					SpecialRow = "Plugin",
+					PluginText = row.Name .. ": " .. value,
+					Tags = {},
 				}
 			end
 		end
@@ -450,12 +470,16 @@ local function CreateModule()
 	end
 	local function prepareAttributeCache(list, enabled)
 		if not enabled or #list < 512 or not Explorer.Selection.Map then
-			if next(emptyAttributes) or attributeJob then clearAttributeCache() end
+			if next(emptyAttributes) or attributeJob then
+				clearAttributeCache()
+			end
 			return
 		end
 		if not signalProbe then
 			signalProbe = Instance.new("Folder")
-			signalProbe.AttributeChanged:Connect(function() probeSeen = probeValue end)
+			signalProbe.AttributeChanged:Connect(function()
+				probeSeen = probeValue
+			end)
 			Main.AddCleanup(function()
 				clearAttributeCache()
 				signalProbe:Destroy()
@@ -471,7 +495,9 @@ local function CreateModule()
 		local job = {}
 		attributeJob = job
 		task.defer(function()
-			if attributeJob ~= job then return end
+			if attributeJob ~= job then
+				return
+			end
 			local members = Explorer.Selection.Map
 			local deadline = os.clock() + 0.001
 			local function current(i)
@@ -488,10 +514,14 @@ local function CreateModule()
 					emptyAttributes[node] = nil
 				end
 				count += 1
-				if not current(count) then return end
+				if not current(count) then
+					return
+				end
 			end
 			for i, node in job do
-				if not current(i) then return end
+				if not current(i) then
+					return
+				end
 				if not emptyAttributes[node] and members[node] and not next(node.Obj:GetAttributes()) then
 					emptyAttributes[node] = node.Obj.AttributeChanged:Once(function()
 						emptyAttributes[node] = nil
@@ -669,7 +699,9 @@ local function CreateModule()
 			local empty = noAttributes and noAttributes[node]
 			if showingAttrs and attrCount < maxAttrs and not (empty and (parentInGame or empty.Connected)) then
 				local attrs = getAttributes(obj)
-				if warming and not next(attrs) then warming[#warming + 1] = node end
+				if warming and not next(attrs) then
+					warming[#warming + 1] = node
+				end
 				for name, val in pairs(attrs) do
 					local typ = typeof(val)
 					if not foundAttrs[name] then
@@ -719,7 +751,9 @@ local function CreateModule()
 					parentList = objects
 				elseif count ~= parentCount then
 					local list = classLists[name]
-					if not list then list = table.create(count) end
+					if not list then
+						list = table.create(count)
+					end
 					parentList = list
 					lists[#lists + 1] = list
 					needsLists = true
@@ -1257,20 +1291,37 @@ local function CreateModule()
 	end
 
 	Properties.DisplayAddAttributeWindow = function(editAttr)
-		local d = Apps.StudioPopup.Open(if editAttr then "Rename Attribute" else "Add Attribute",182,true)
-		d.label(d.panel,"Name",30,46,36,21,12,false)
-		local box = d.make("TextBox",d.panel,{Name="NameBox",Position=UDim2.fromOffset(66,46),Size=UDim2.fromOffset(156,21),
-			Text=if editAttr then editAttr.AttributeName else "",TextSize=12,Font=Enum.Font.BuilderSans,
-			TextXAlignment=Enum.TextXAlignment.Left,ClearTextOnFocus=false,BorderSizePixel=0,
-			TextColor3=Color3.fromRGB(220,222,228),BackgroundColor3=Color3.fromRGB(40,41,49)})
-		d.make("UIPadding",box,{PaddingLeft=UDim.new(0,4)})
-		local stroke = d.make("UIStroke",box,{ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Thickness=1,Color=Settings.Theme.Outline2})
-		box.Focused:Connect(function() stroke.Color = Settings.Theme.Focus end)
-		box.FocusLost:Connect(function() stroke.Color = Settings.Theme.Outline2 end)
-		local count = d.label(d.panel,"",66,70,156,20,12,false)
+		local d = Apps.StudioPopup.Open(if editAttr then "Rename Attribute" else "Add Attribute", 182, true)
+		d.label(d.panel, "Name", 30, 46, 36, 21, 12, false)
+		local box = d.make("TextBox", d.panel, {
+			Name = "NameBox",
+			Position = UDim2.fromOffset(66, 46),
+			Size = UDim2.fromOffset(156, 21),
+			Text = if editAttr then editAttr.AttributeName else "",
+			TextSize = 12,
+			Font = Enum.Font.BuilderSans,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ClearTextOnFocus = false,
+			BorderSizePixel = 0,
+			TextColor3 = Color3.fromRGB(220, 222, 228),
+			BackgroundColor3 = Color3.fromRGB(40, 41, 49),
+		})
+		d.make("UIPadding", box, { PaddingLeft = UDim.new(0, 4) })
+		local stroke = d.make(
+			"UIStroke",
+			box,
+			{ ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Thickness = 1, Color = Settings.Theme.Outline2 }
+		)
+		box.Focused:Connect(function()
+			stroke.Color = Settings.Theme.Focus
+		end)
+		box.FocusLost:Connect(function()
+			stroke.Color = Settings.Theme.Outline2
+		end)
+		local count = d.label(d.panel, "", 66, 70, 156, 20, 12, false)
 		local chooser
 		if not editAttr then
-			d.label(d.panel,"Type",30,94,36,21,12,false)
+			d.label(d.panel, "Type", 30, 94, 36, 21, 12, false)
 			chooser = Properties.AttributeTypeChooser
 			if not chooser then
 				chooser = Lib.DropDown.new()
@@ -1278,33 +1329,43 @@ local function CreateModule()
 				chooser:SetOptions(Properties.AllowedAttributeTypes)
 				Properties.AttributeTypeChooser = chooser
 				chooser.Gui.BorderSizePixel = 0
-				chooser.Gui.BackgroundColor3 = Color3.fromRGB(40,41,49)
+				chooser.Gui.BackgroundColor3 = Color3.fromRGB(40, 41, 49)
 				chooser.GuiElems.Label.TextSize = 12
-				chooser.GuiElems.Label.Position = UDim2.fromOffset(4,0)
-				chooser.GuiElems.Label.Size = UDim2.new(1,-38,1,0)
+				chooser.GuiElems.Label.Position = UDim2.fromOffset(4, 0)
+				chooser.GuiElems.Label.Size = UDim2.new(1, -38, 1, 0)
 			end
 			chooser:SetSelected(1)
-			chooser.Gui.Position = UDim2.fromOffset(66,94)
-			chooser.Gui.Size = UDim2.fromOffset(156,21)
+			chooser.Gui.Position = UDim2.fromOffset(66, 94)
+			chooser.Gui.Size = UDim2.fromOffset(156, 21)
 			chooser.Gui.Parent = d.panel
 			d.onClose = function()
 				chooser.Context:Hide()
 				chooser.Gui.Parent = nil
 			end
 		end
-		d.bindForm(box,"Save",function()
+		d.bindForm(box, "Save", function()
 			local n = utf8.len(box.Text) or #box.Text
 			count.Text = tostring(n) .. "/100"
 			return n > 0 and n <= 100
-		end,function()
+		end, function()
 			local name = box.Text
-			assert(name:sub(1,3) ~= "RBX","Names cannot begin with 'RBX'.")
+			assert(name:sub(1, 3) ~= "RBX", "Names cannot begin with 'RBX'.")
 			local typ = chooser and chooser.Selected
-			local valType = if editAttr then editAttr.ValueType else {Name=Properties.TypeNameConvert[typ] or typ,Category="DataType"}
-			local prop = {IsAttribute=true,Name="ATTR_" .. name,AttributeName=name,DisplayName=name,
-				Class="Instance",ValueType=valType,Category="Attributes",Tags={}}
+			local valType = if editAttr
+				then editAttr.ValueType
+				else { Name = Properties.TypeNameConvert[typ] or typ, Category = "DataType" }
+			local prop = {
+				IsAttribute = true,
+				Name = "ATTR_" .. name,
+				AttributeName = name,
+				DisplayName = name,
+				Class = "Instance",
+				ValueType = valType,
+				Category = "Attributes",
+				Tags = {},
+			}
 			Settings.Properties.ShowAttributes = true
-			Properties.SetProp(prop,Properties.DefaultPropValue[valType.Name],true,editAttr)
+			Properties.SetProp(prop, Properties.DefaultPropValue[valType.Name], true, editAttr)
 			Properties.ShowExplorerProps()
 		end)
 		box:CaptureFocus()
@@ -1322,7 +1383,9 @@ local function CreateModule()
 
 	local propertyReader = Apps.PropertyReader.Create({
 		TypeNames = Properties.TypeNameConvert,
-		ReadHiddenProperty = type(gethiddenproperty) == "function" and gethiddenproperty or nil,
+		ReadHiddenProperty = (env and type(env.gethiddenproperty) == "function" and env.gethiddenproperty) or (type(
+			gethiddenproperty
+		) == "function" and gethiddenproperty) or nil,
 	})
 	Properties.GetPropVal = propertyReader.Read
 	Properties.GetFirstPropVal = function(property)
@@ -1403,8 +1466,10 @@ local function CreateModule()
 		end
 	end
 	Properties.Refresh = function(layoutOnly)
-		local first, last, offset =
-			Properties.ViewLayout:Visible(Properties.ScrollOffset, viewportHeight or math.max(0, propsFrame.AbsoluteSize.Y))
+		local first, last, offset = Properties.ViewLayout:Visible(
+			Properties.ScrollOffset,
+			viewportHeight or math.max(0, propsFrame.AbsoluteSize.Y)
+		)
 		Properties.Index = first - 1
 		Properties.ScrollOffset = offset
 		local rename = Properties.AttributeRename
@@ -1457,7 +1522,9 @@ local function CreateModule()
 
 			local prop = viewList[i + Properties.Index]
 			local boundObject = bindingObject(prop)
-			local reuse = layoutOnly == true and entryData.BoundProperty == prop and entryData.BoundObject == boundObject
+			local reuse = layoutOnly == true
+				and entryData.BoundProperty == prop
+				and entryData.BoundObject == boundObject
 			if not reuse then
 				disconnectPropertyRow(entryData)
 			end
@@ -1490,12 +1557,14 @@ local function CreateModule()
 						editAttributeButton.Visible = false
 						toggleAttributes.Visible = false
 						guiElems.EmptyAttributes.Visible = true
-						guiElems.EmptyAttributes.Text = prop.PluginText or prop.TagName
+						guiElems.EmptyAttributes.Text = prop.PluginText
+							or prop.TagName
 							or (
 								prop.SpecialRow == "EmptyTags" and "No Tags have been added yet"
 								or "No Attributes have been added yet"
 							)
-						guiElems.EmptyAttributes.TextColor3 = (prop.PluginText or prop.TagName) and Colors.Text or Colors.ReadOnly
+						guiElems.EmptyAttributes.TextColor3 = (prop.PluginText or prop.TagName) and Colors.Text
+							or Colors.ReadOnly
 						guiElems.TagRemove.Visible = prop.TagName ~= nil
 						entry.BackgroundColor3 = Colors.Surface
 					end
@@ -1710,7 +1779,14 @@ local function CreateModule()
 						if prop.IsAttribute then
 							root = getAttribute(obj, attributeName)
 						else
-							root = obj[propName]
+							local okRoot, currentRoot = pcall(function()
+								return obj[propName]
+							end)
+							if okRoot then
+								root = currentRoot
+							else
+								root = propertyReader.Read({ Name = propName, Class = propClass }, obj)
+							end
 						end
 
 						if prevAttribute then

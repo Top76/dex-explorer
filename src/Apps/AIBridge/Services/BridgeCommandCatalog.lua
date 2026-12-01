@@ -6,7 +6,7 @@ local commands = {
 		name = "dex_actor_capabilities",
 		category = "Actors & Hidden",
 		grant = "execute",
-		description = "Read-only matrix for Volt's complete Actors and LuaStateProxy surface, including event objects and aliases.",
+		description = "Read-only capability matrix for parallel Luau Actors, state/thread introspection, and cross-state communication channels across Volt and Real/Synapse-style exec",
 	},
 	{
 		name = "dex_actor_event_monitor",
@@ -21,7 +21,7 @@ local commands = {
 		name = "dex_append_file",
 		category = "Dex",
 		grant = "execute",
-		description = "Append UTF-8 text to a file in the Dex AI workspace.",
+		description = "Append UTF-8 text (up to 64000 bytes) to a file inside the sandboxed dex-explorer/bridge-files workspace.",
 	},
 	{
 		name = "dex_apply_changes",
@@ -63,7 +63,7 @@ local commands = {
 		name = "dex_block_packets",
 		category = "Network",
 		grant = "execute",
-		description = "WRITES LIVE GAME STATE — installs a RakNet send hook that DROPS matching outgoing packets.",
+		description = "WRITES LIVE GAME STATE — installs RakNet packet filter hooks (`raknet` / `RakNet`) that DROP matching outgoing, incoming, or bidirectional packets when Size >= ",
 	},
 	{
 		name = "dex_build_call_graph",
@@ -105,7 +105,7 @@ local commands = {
 		name = "dex_cancel_job",
 		category = "Dex",
 		grant = "inspect",
-		description = "Cancel a cooperative analysis job.",
+		description = "Request cooperative cancellation of a running session analysis job; in-flight native decompile calls cannot be forcibly interrupted.",
 	},
 	{
 		name = "dex_cancel_recording",
@@ -117,7 +117,7 @@ local commands = {
 		name = "dex_cancel_run",
 		category = "Dex",
 		grant = "execute",
-		description = "Request cancellation of an owned Luau run; cancellation is best effort.",
+		description = "Request best-effort cooperative cancellation of an in-flight Luau run started by this Dex session.",
 	},
 	{
 		name = "dex_capture_screenshot",
@@ -141,7 +141,7 @@ local commands = {
 		name = "dex_check_luau",
 		category = "Dex",
 		grant = "inspect",
-		description = "Compile Luau and return syntax errors without executing it.",
+		description = "Compile Luau source in the client environment to verify syntax and report line/message diagnostics without executing the chunk.",
 	},
 	{
 		name = "dex_clear_logs",
@@ -171,7 +171,7 @@ local commands = {
 		name = "dex_click_button",
 		category = "Dex",
 		grant = "execute",
-		description = "Fire a GUI button’s left or right click signal.",
+		description = "Fire a GuiButton left or right click/activated signal via executor firesignal support.",
 	},
 	{
 		name = "dex_clone_function",
@@ -231,7 +231,7 @@ local commands = {
 		name = "dex_create_instances",
 		category = "Dex",
 		grant = "edit",
-		description = "Create an insertable class under an exact parent, with optional initial properties.",
+		description = "Instantiate an insertable Roblox class under an exact parent with optional name and initial typed properties, recorded in Dex undo history.",
 	},
 	{
 		name = "dex_create_pairing",
@@ -243,67 +243,67 @@ local commands = {
 		name = "dex_crypt_base64_decode",
 		category = "Dex",
 		grant = "inspect",
-		description = "Decode Base64 and return text or a Base64 representation of binary output.",
+		description = "Decode a Base64 string via the client executor crypt library, returning UTF-8 text or safe Base64 metadata for binary bytes.",
 	},
 	{
 		name = "dex_crypt_base64_encode",
 		category = "Dex",
 		grant = "inspect",
-		description = "Base64 encode text using the client executor.",
+		description = "Encode UTF-8 text (up to 8192 characters) into Base64 using the client executor crypt library without mutating state.",
 	},
 	{
 		name = "dex_crypt_decrypt",
 		category = "Dex",
 		grant = "inspect",
-		description = "Decrypt with the client executor using a supplied key and IV.",
+		description = "Decrypt Base64 ciphertext via the client executor crypt library using the supplied symmetric key, IV, and CBC/CTR mode.",
 	},
 	{
 		name = "dex_crypt_encrypt",
 		category = "Dex",
 		grant = "inspect",
-		description = "Encrypt with the client executor using a supplied key and optional IV.",
+		description = "Encrypt plaintext (up to 8192 chars) via the client executor crypt library using a supplied key, optional IV, and CBC/CTR mode.",
 	},
 	{
 		name = "dex_crypt_generate_bytes",
 		category = "Dex",
 		grant = "inspect",
-		description = "Generate Base64 random bytes using the client executor.",
+		description = "Generate 1-1024 cryptographically random bytes encoded as Base64 using the client executor crypt library.",
 	},
 	{
 		name = "dex_crypt_generate_key",
 		category = "Dex",
 		grant = "inspect",
-		description = "Generate a symmetric key using the client executor.",
+		description = "Generate a random Base64 symmetric encryption key using the client executor crypt library without storing secrets.",
 	},
 	{
 		name = "dex_crypt_hash",
 		category = "Dex",
 		grant = "inspect",
-		description = "Hash text using the client executor.",
+		description = "Compute a cryptographic digest (sha1, sha256, sha384, sha512, or md5) over up to 8192 characters using the client executor crypt library.",
 	},
 	{
 		name = "dex_delete_capture",
 		category = "Dex",
 		grant = "inspect",
-		description = "Release a retained capture; exported local files are unaffected.",
+		description = "Release a retained in-memory capture from the Dex session; previously exported local files on disk are unaffected.",
 	},
 	{
 		name = "dex_delete_file",
 		category = "Dex",
 		grant = "execute",
-		description = "Delete one file in the Dex AI workspace.",
+		description = "Delete a single file inside the sandboxed dex-explorer/bridge-files workspace on the client executor.",
 	},
 	{
 		name = "dex_delete_folder",
 		category = "Dex",
 		grant = "execute",
-		description = "Delete an empty folder in the Dex AI workspace.",
+		description = "Delete a folder inside the sandboxed dex-explorer/bridge-files workspace on the client executor.",
 	},
 	{
 		name = "dex_delete_instances",
 		category = "Dex",
 		grant = "edit",
-		description = "Remove instances using reversible Dex history where supported.",
+		description = "Detach target instances from the hierarchy through reversible Dex undo history without permanent Destroy() side effects where supported.",
 	},
 	{
 		name = "dex_disassemble_function",
@@ -321,25 +321,25 @@ local commands = {
 		name = "dex_draw_clear",
 		category = "Dex",
 		grant = "execute",
-		description = "Remove all Drawing overlays owned by this Dex session.",
+		description = "Destroy and remove all executor Drawing overlays created by this Dex MCP session.",
 	},
 	{
 		name = "dex_draw_create",
 		category = "Dex",
 		grant = "execute",
-		description = "Create a session-owned Drawing overlay with typed Dex properties.",
+		description = "Create a session-owned executor Drawing overlay (Line, Text, Circle, Square, Quad, Triangle, or Image) with typed visual properties.",
 	},
 	{
 		name = "dex_draw_remove",
 		category = "Dex",
 		grant = "execute",
-		description = "Remove one session-owned Drawing overlay.",
+		description = "Destroy and remove one session-owned executor Drawing overlay by drawingId.",
 	},
 	{
 		name = "dex_draw_update",
 		category = "Dex",
 		grant = "execute",
-		description = "Update typed properties on one session-owned Drawing overlay.",
+		description = "Update visual properties on one session-owned executor Drawing overlay by drawingId.",
 	},
 	{
 		name = "dex_dump_function_env",
@@ -357,7 +357,7 @@ local commands = {
 		name = "dex_duplicate_instances",
 		category = "Dex",
 		grant = "edit",
-		description = "Clone up to 20 independent roots (2000 total instances), with undoable parenting.",
+		description = "Clone up to 20 independent instance roots (capped at 2000 total descendants) under their existing parents or an explicit parentId with undo support.",
 	},
 	{
 		name = "dex_eval_expression",
@@ -393,7 +393,7 @@ local commands = {
 		name = "dex_file_exists",
 		category = "Dex",
 		grant = "execute",
-		description = "Check whether a relative path in the Dex AI workspace is a file or folder.",
+		description = "Check whether a relative path inside the sandboxed dex-explorer/bridge-files workspace exists as a file or folder.",
 	},
 	{
 		name = "dex_filter_gc",
@@ -489,7 +489,7 @@ local commands = {
 		name = "dex_find_instances",
 		category = "Dex",
 		grant = "inspect",
-		description = "Search client-visible instance names/classes without changing Explorer search.",
+		description = "Search client-visible instances by literal name substring and/or ClassName under an optional root without altering Dex Explorer UI search state.",
 	},
 	{
 		name = "dex_find_instances_with_connections",
@@ -573,7 +573,7 @@ local commands = {
 		name = "dex_fire_click_detector",
 		category = "Dex",
 		grant = "execute",
-		description = "Trigger a ClickDetector with a left or right click.",
+		description = "Trigger a Workspace ClickDetector mouse click or right-click via executor fireclickdetector.",
 	},
 	{
 		name = "dex_fire_comm_channel",
@@ -597,7 +597,7 @@ local commands = {
 		name = "dex_fire_proximity_prompt",
 		category = "Dex",
 		grant = "execute",
-		description = "Trigger one ProximityPrompt.",
+		description = "Trigger a Workspace ProximityPrompt interaction via executor fireproximityprompt.",
 	},
 	{
 		name = "dex_fire_remote",
@@ -615,7 +615,7 @@ local commands = {
 		name = "dex_focus_camera",
 		category = "Dex",
 		grant = "edit",
-		description = "Frame the supplied Workspace geometry with the local camera; changes use history.",
+		description = "Position and aim Workspace.CurrentCamera to frame the bounding volume of target Workspace instances as an undoable edit.",
 	},
 	{
 		name = "dex_get_active_client",
@@ -633,7 +633,7 @@ local commands = {
 		name = "dex_get_ancestors",
 		category = "Dex",
 		grant = "inspect",
-		description = "Read the parent chain of an exact object.",
+		description = "Read the ordered parent chain from DataModel down to one exact client-visible instance handle without mutating hierarchy state.",
 	},
 	{
 		name = "dex_get_anticheat_surfaces",
@@ -647,12 +647,17 @@ local commands = {
 		grant = "inspect",
 		description = "Start a client physics inspection job (dex_get_job) from one BasePart.",
 	},
-	{ name = "dex_get_attributes", category = "Dex", grant = "inspect", description = "Read instance attributes." },
+	{
+		name = "dex_get_attributes",
+		category = "Dex",
+		grant = "inspect",
+		description = "Read all custom Roblox attributes on one client-visible instance as typed Dex values without mutating game state.",
+	},
 	{
 		name = "dex_get_bounds",
 		category = "Dex",
 		grant = "inspect",
-		description = "Read combined bounds and pivot for Workspace parts/models.",
+		description = "Compute combined axis-aligned or local bounding box center, size, and pivot for 1-100 Workspace parts or models.",
 	},
 	{
 		name = "dex_get_call",
@@ -666,18 +671,23 @@ local commands = {
 		grant = "execute",
 		description = "Unwind the current Luau call stack from the executing thread and return one frame per level: { level, name, source, line }.",
 	},
-	{ name = "dex_get_camera", category = "Dex", grant = "inspect", description = "Inspect the local client camera." },
+	{
+		name = "dex_get_camera",
+		category = "Dex",
+		grant = "inspect",
+		description = "Read Workspace.CurrentCamera CFrame, Focus, FieldOfView, CameraType, ViewportSize, and subject metadata from the local client.",
+	},
 	{
 		name = "dex_get_capabilities",
 		category = "Dex",
 		grant = "inspect",
-		description = "Get the live Dex command names and runtime capabilities.",
+		description = "Read the live Dex protocol version, supported bridge command names, execution scope, and timeout capabilities for the connected client.",
 	},
 	{
 		name = "dex_get_capture",
 		category = "Dex",
 		grant = "inspect",
-		description = "Read capture metadata, counts, camera/game context and explicit coverage limits.",
+		description = "Read retained capture summary metadata, object/script/asset counts, camera/game context, and explicit coverage limits.",
 	},
 	{
 		name = "dex_get_capture_assets",
@@ -701,7 +711,7 @@ local commands = {
 		name = "dex_get_class_schema",
 		category = "Dex",
 		grant = "inspect",
-		description = "Read inherited property names/types and read-only flags for a Roblox class.",
+		description = "Read inherited Roblox reflection property definitions, value types, categories, and read-only/hidden tags for an exact ClassName.",
 	},
 	{
 		name = "dex_get_closure_constants",
@@ -731,7 +741,7 @@ local commands = {
 		name = "dex_get_command",
 		category = "Dex",
 		grant = "inspect",
-		description = "Read the known outcome of a prior command without executing it again.",
+		description = "Read the known execution state and cached result of a previously dispatched commandId without re-running it on the client.",
 	},
 	{
 		name = "dex_get_connection_constants",
@@ -767,7 +777,7 @@ local commands = {
 		name = "dex_get_custom_asset",
 		category = "Dex",
 		grant = "execute",
-		description = "Get an executor asset URI for a Dex AI workspace file.",
+		description = "Resolve a local rbxasset:// custom asset content URI via getcustomasset for a file in the Dex AI workspace.",
 	},
 	{
 		name = "dex_get_events",
@@ -779,7 +789,7 @@ local commands = {
 		name = "dex_get_executor_info",
 		category = "Dex",
 		grant = "inspect",
-		description = "Report which optional executor APIs the new GUI and client tools can use.",
+		description = "Report availability of optional executor primitives (signals, click/prompt triggers, FPS cap, clipboard, hidden properties, and file dialogs).",
 	},
 	{
 		name = "dex_get_fast_flag",
@@ -791,7 +801,7 @@ local commands = {
 		name = "dex_get_fps_cap",
 		category = "Dex",
 		grant = "inspect",
-		description = "Read the executor’s local FPS cap.",
+		description = "Read the active client frame-rate cap from the executor via getfpscap without changing rendering settings.",
 	},
 	{
 		name = "dex_get_function_env",
@@ -827,7 +837,7 @@ local commands = {
 		name = "dex_get_gui_text",
 		category = "Dex",
 		grant = "inspect",
-		description = "Read up to 2,048 characters from a text label, button, or input.",
+		description = "Read Text and ContentText (up to 2048 characters) from a client-visible TextLabel, TextButton, or TextBox without mutating UI state.",
 	},
 	{
 		name = "dex_get_hidden_ui",
@@ -839,7 +849,7 @@ local commands = {
 		name = "dex_get_history",
 		category = "Dex",
 		grant = "inspect",
-		description = "Read undo/redo position and transaction names.",
+		description = "Read the current Dex undo/redo stack index, head token, and bounded transaction names required before calling dex_undo or dex_redo.",
 	},
 	{
 		name = "dex_get_hwid",
@@ -857,7 +867,7 @@ local commands = {
 		name = "dex_get_instance",
 		category = "Dex",
 		grant = "inspect",
-		description = "Read one instance summary, identity and provenance.",
+		description = "Read one client-visible instance summary, class, parent path, child count, and provenance from its Dex handle without mutating game state.",
 	},
 	{
 		name = "dex_get_instance_counts",
@@ -869,7 +879,7 @@ local commands = {
 		name = "dex_get_job",
 		category = "Dex",
 		grant = "inspect",
-		description = "Read a session-local analysis job status/result.",
+		description = "Poll the status, progress, and bounded result payload of an asynchronous session analysis, query, or capture job.",
 	},
 	{
 		name = "dex_get_lighting",
@@ -887,7 +897,7 @@ local commands = {
 		name = "dex_get_lua_state",
 		category = "Actors & Hidden",
 		grant = "execute",
-		description = "Call getluastate() for the current state, or getluastate(target) for an Actor/BaseScript expression.",
+		description = "Resolve the current state or an Actor/BaseScript/thread target state (supporting getluastate as well as getactorstates/getactorfromstate/getscriptthread fallbac",
 	},
 	{
 		name = "dex_get_lua_state_actors",
@@ -923,7 +933,7 @@ local commands = {
 		name = "dex_get_player",
 		category = "Dex",
 		grant = "inspect",
-		description = "Inspect a player and their locally visible character.",
+		description = "Inspect one client-visible Player and their replicated character model summary; defaults to LocalPlayer when userId is omitted.",
 	},
 	{
 		name = "dex_get_playing_animations",
@@ -935,13 +945,13 @@ local commands = {
 		name = "dex_get_properties",
 		category = "Dex",
 		grant = "inspect",
-		description = "Read properties with typed Roblox values and per-property errors.",
+		description = "Read 1-64 reflection-validated properties (including hidden properties when supported by the executor) with typed Roblox values and per-property errors.",
 	},
 	{
 		name = "dex_get_recording",
 		category = "Dex",
 		grant = "inspect",
-		description = "Read recording status, before/after/comparison capture IDs and user markers.",
+		description = "Read interaction recording status, before/after/comparison capture IDs, activity event counts, and user-supplied timeline markers.",
 	},
 	{
 		name = "dex_get_remote_events",
@@ -965,7 +975,7 @@ local commands = {
 		name = "dex_get_run",
 		category = "Dex",
 		grant = "inspect",
-		description = "Read a Luau run result and bounded output.",
+		description = "Poll the status, return values, and bounded console output of an asynchronous Luau execution started with dex_run_luau or dex_load_file.",
 	},
 	{
 		name = "dex_get_runtime_stats",
@@ -1007,7 +1017,7 @@ local commands = {
 		name = "dex_get_selection",
 		category = "Dex",
 		grant = "inspect",
-		description = "Read the actual Explorer selection.",
+		description = "Read the current Dex Explorer selection as bounded client-visible instance summaries without modifying selection or focus.",
 	},
 	{
 		name = "dex_get_semantic_index_stats",
@@ -1019,7 +1029,7 @@ local commands = {
 		name = "dex_get_session",
 		category = "Dex",
 		grant = "inspect",
-		description = "Inspect the connected Dex game/client session.",
+		description = "Inspect the connected Dex game and client session metadata, including placeId, jobId, LocalPlayer identity, and client DataModel root.",
 	},
 	{
 		name = "dex_get_signal_arguments",
@@ -1051,7 +1061,12 @@ local commands = {
 		grant = "execute",
 		description = "Read the raw values currently sitting on the Luau stack at a given call level via the executor's debug.getstack.",
 	},
-	{ name = "dex_get_tags", category = "Dex", grant = "inspect", description = "Read CollectionService tags." },
+	{
+		name = "dex_get_tags",
+		category = "Dex",
+		grant = "inspect",
+		description = "Read all CollectionService tags currently assigned to one client-visible instance without modifying tag state.",
+	},
 	{
 		name = "dex_get_text_metrics",
 		category = "Dex",
@@ -1068,7 +1083,7 @@ local commands = {
 		name = "dex_get_tree",
 		category = "Dex",
 		grant = "inspect",
-		description = "Read a bounded hierarchy page; instance IDs survive rename and reparent.",
+		description = "Read a bounded, paginated slice of the client-visible instance hierarchy; returned Dex instance IDs remain stable across renames and reparenting.",
 	},
 	{
 		name = "dex_get_ui_at_point",
@@ -1086,7 +1101,7 @@ local commands = {
 		name = "dex_get_ui_layout",
 		category = "Dex",
 		grant = "inspect",
-		description = "Read GuiObject layout and resolved pixel bounds.",
+		description = "Read GuiObject Position, Size, AnchorPoint, Rotation, Visibility, ZIndex, and resolved AbsolutePosition/AbsoluteSize pixel bounds.",
 	},
 	{
 		name = "dex_hook_and_log_function",
@@ -1207,7 +1222,7 @@ local commands = {
 		name = "dex_list_calls",
 		category = "Dex",
 		grant = "inspect",
-		description = "List bounded metadata for calls made through this bridge.",
+		description = "List bounded metadata for remote and bindable invocations dispatched by this session; inspect full returns via dex_get_call.",
 	},
 	{
 		name = "dex_list_captures",
@@ -1225,19 +1240,19 @@ local commands = {
 		name = "dex_list_drawings",
 		category = "Dex",
 		grant = "inspect",
-		description = "List Drawing overlay IDs owned by this Dex session.",
+		description = "List active executor Drawing overlay handles and primitive kinds owned by this Dex MCP session.",
 	},
 	{
 		name = "dex_list_exports",
 		category = "Dex",
 		grant = "inspect",
-		description = "List local Dex MCP exports with file paths and metadata.",
+		description = "List local Dex MCP capture exports saved on this host PC with export IDs, directory paths, file manifests, and creation timestamps.",
 	},
 	{
 		name = "dex_list_files",
 		category = "Dex",
 		grant = "execute",
-		description = "List up to 200 entries in a Dex AI workspace folder.",
+		description = "List up to 200 child files and folders inside the sandboxed dex-explorer/bridge-files workspace directory.",
 	},
 	{
 		name = "dex_list_gc_functions",
@@ -1285,9 +1300,14 @@ local commands = {
 		name = "dex_list_lua_states",
 		category = "Actors & Hidden",
 		grant = "execute",
-		description = "Call getactorstates(), cap output at 256 states, and return compact state/actor metadata plus reusable References.",
+		description = "List active Actor Lua states via getactorstates/get_actor_states (supporting both Volt LuaStateProxy objects and Real/Synapse raw state handles mapped via getac",
 	},
-	{ name = "dex_list_players", category = "Dex", grant = "inspect", description = "List client-visible players." },
+	{
+		name = "dex_list_players",
+		category = "Dex",
+		grant = "inspect",
+		description = "List all currently connected players visible to the Roblox client with userId, name, displayName, team, and character presence.",
+	},
 	{
 		name = "dex_list_registry_objects",
 		category = "Reverse Engineering",
@@ -1298,7 +1318,7 @@ local commands = {
 		name = "dex_list_remote_watches",
 		category = "Dex",
 		grant = "inspect",
-		description = "List bridge-owned incoming event subscriptions.",
+		description = "List active bridge-owned incoming RemoteEvent and BindableEvent subscriptions with buffered counts and drop telemetry.",
 	},
 	{
 		name = "dex_list_remotes",
@@ -1352,19 +1372,19 @@ local commands = {
 		name = "dex_list_tools",
 		category = "Dex",
 		grant = "inspect",
-		description = "Browse Dex commands by category or keyword, with pagination.",
+		description = "Browse available Dex MCP commands by category or keyword with bounded pagination, returning tool names, categories, and required grants.",
 	},
 	{
 		name = "dex_list_watches",
 		category = "Dex",
 		grant = "inspect",
-		description = "List active activity watches and event coverage.",
+		description = "List active bridge-owned instance activity watches, target handles, buffered event counts, and coverage status.",
 	},
 	{
 		name = "dex_load_file",
 		category = "Dex",
 		grant = "execute",
-		description = "Run a Luau text file from the Dex AI workspace.",
+		description = "Compile and execute a Luau file from the sandboxed Dex AI workspace; poll dex_get_run with the returned runId.",
 	},
 	{
 		name = "dex_lookup_function",
@@ -1382,7 +1402,7 @@ local commands = {
 		name = "dex_make_folder",
 		category = "Dex",
 		grant = "execute",
-		description = "Create a folder in the Dex AI workspace.",
+		description = "Create a subdirectory inside the sandboxed dex-explorer/bridge-files workspace on the client executor.",
 	},
 	{
 		name = "dex_mark_recording",
@@ -1412,7 +1432,7 @@ local commands = {
 		name = "dex_move_local_player",
 		category = "Dex",
 		grant = "edit",
-		description = "Request a local character position.",
+		description = "Move the LocalPlayer character root to a typed world Vector3 position on the client; server anti-cheat or physics authority may override it.",
 	},
 	{
 		name = "dex_new_c_closure",
@@ -1442,7 +1462,7 @@ local commands = {
 		name = "dex_packet_spy",
 		category = "Network",
 		grant = "execute",
-		description = "WRITES LIVE GAME STATE — installs a RakNet send hook.",
+		description = "WRITES LIVE GAME STATE — installs RakNet packet hooks (`raknet` / `RakNet`).",
 	},
 	{
 		name = "dex_playbook_delete",
@@ -1473,7 +1493,7 @@ local commands = {
 		name = "dex_preview_instance",
 		category = "Dex",
 		grant = "edit",
-		description = "Open a part/model in the existing Dex 3D preview.",
+		description = "Open a Workspace BasePart or Model inside the Dex Explorer 3D ModelViewer window on the client.",
 	},
 	{
 		name = "dex_profile_code",
@@ -1499,7 +1519,12 @@ local commands = {
 		grant = "execute",
 		description = "WRITES EXECUTOR STATE — queues a chunk of Luau source via queueonteleport(code) so it runs automatically after the NEXT teleport completes, in the destination p",
 	},
-	{ name = "dex_raycast", category = "Dex", grant = "inspect", description = "Cast a client-visible Workspace ray." },
+	{
+		name = "dex_raycast",
+		category = "Dex",
+		grant = "inspect",
+		description = "Cast a client-visible Workspace ray from a typed Vector3 origin along a direction vector (magnitude <=15000 studs) and return hit part, position, normal, and ma",
+	},
 	{
 		name = "dex_read_capture",
 		category = "Dex",
@@ -1516,7 +1541,7 @@ local commands = {
 		name = "dex_read_file",
 		category = "Dex",
 		grant = "execute",
-		description = "Read a UTF-8 text file from the Dex AI workspace.",
+		description = "Read a bounded UTF-8 text file from the sandboxed dex-explorer/bridge-files workspace directory.",
 	},
 	{
 		name = "dex_read_path_value",
@@ -1534,7 +1559,7 @@ local commands = {
 		name = "dex_redo",
 		category = "Dex",
 		grant = "edit",
-		description = "Redo an existing Dex history transaction using the exact index and head returned by dex_get_history.",
+		description = "Redo the next Dex history transaction when expectedIndex and expectedHead match the current state returned by dex_get_history.",
 	},
 	{
 		name = "dex_release_closure_reference",
@@ -1546,13 +1571,13 @@ local commands = {
 		name = "dex_rename_instance",
 		category = "Dex",
 		grant = "edit",
-		description = "Rename one exact object through Dex history.",
+		description = "Change the Name property of one editable instance handle as a reversible Dex undo history transaction.",
 	},
 	{
 		name = "dex_reparent_instances",
 		category = "Dex",
 		grant = "edit",
-		description = "Move instances to an exact parent; parent cycles are rejected.",
+		description = "Move target instances under an exact parent handle in Dex undo history; service moves and ancestor cycles are rejected.",
 	},
 	{
 		name = "dex_replicate_signal",
@@ -1570,13 +1595,13 @@ local commands = {
 		name = "dex_resolve_path",
 		category = "Dex",
 		grant = "inspect",
-		description = "Resolve exact child-name path segments; returns every duplicate-name match.",
+		description = "Resolve an ordered array of exact child-name path segments from DataModel or rootId, returning every matching candidate when sibling names collide.",
 	},
 	{
 		name = "dex_restore_camera",
 		category = "Dex",
 		grant = "edit",
-		description = "Restore a saved camera snapshot if the camera instance is unchanged.",
+		description = "Restore Workspace.CurrentCamera from a previously saved session snapshotId if the camera instance is still valid, recorded in history.",
 	},
 	{
 		name = "dex_restore_function",
@@ -1594,7 +1619,7 @@ local commands = {
 		name = "dex_reveal_instance",
 		category = "Dex",
 		grant = "edit",
-		description = "Reveal an object in the Explorer without changing selection.",
+		description = "Expand ancestors and scroll Dex Explorer to reveal an instance row without altering current selection.",
 	},
 	{
 		name = "dex_run_deferred",
@@ -1630,7 +1655,7 @@ local commands = {
 		name = "dex_save_camera",
 		category = "Dex",
 		grant = "inspect",
-		description = "Save a session-local camera snapshot for later restoration.",
+		description = "Capture a session-local snapshot of Workspace.CurrentCamera transform and FOV so it can be restored later with dex_restore_camera.",
 	},
 	{
 		name = "dex_save_instance",
@@ -1762,19 +1787,19 @@ local commands = {
 		name = "dex_set_attributes",
 		category = "Dex",
 		grant = "edit",
-		description = 'Edit attributes; use {type:"nil"} to remove an attribute.',
+		description = 'Set or delete custom Roblox attributes across target instances in Dex undo history; pass {type:"nil"} to remove an attribute.',
 	},
 	{
 		name = "dex_set_camera",
 		category = "Dex",
 		grant = "edit",
-		description = "Set supported local camera properties using typed values.",
+		description = "Update writable Workspace.CurrentCamera properties on the client using typed Roblox values recorded in Dex history.",
 	},
 	{
 		name = "dex_set_clipboard",
 		category = "Dex",
 		grant = "execute",
-		description = "Copy text to the Roblox client’s system clipboard.",
+		description = "Copy UTF-8 text (up to 2048 characters) to the host OS clipboard through the client executor.",
 	},
 	{
 		name = "dex_set_closure_constant",
@@ -1816,7 +1841,7 @@ local commands = {
 		name = "dex_set_gui_text",
 		category = "Dex",
 		grant = "edit",
-		description = "Set Text on a text label, button, or input as an undoable edit.",
+		description = "Update the Text property (up to 2048 characters) on a TextLabel, TextButton, or TextBox in Dex undo history.",
 	},
 	{
 		name = "dex_set_metatable_readonly",
@@ -1828,13 +1853,13 @@ local commands = {
 		name = "dex_set_pivot",
 		category = "Dex",
 		grant = "edit",
-		description = "Set an unlocked part/model pivot to an absolute typed CFrame with undo.",
+		description = "Set the world pivot CFrame on an unlocked BasePart or Model using a typed CFrame value in Dex undo history.",
 	},
 	{
 		name = "dex_set_properties",
 		category = "Dex",
 		grant = "edit",
-		description = "Edit supported instance properties in Dex history.",
+		description = "Write reflection-validated properties across target instances in a single undoable Dex history transaction (using sethiddenproperty/setscriptable fallbacks when",
 	},
 	{
 		name = "dex_set_rawmetatable",
@@ -1846,7 +1871,7 @@ local commands = {
 		name = "dex_set_selection",
 		category = "Dex",
 		grant = "edit",
-		description = "Set, add or remove Explorer selection using exact instance IDs.",
+		description = "Replace, add to, or remove from the live Dex Explorer selection using exact instance handles.",
 	},
 	{
 		name = "dex_set_stack_hidden",
@@ -1858,7 +1883,7 @@ local commands = {
 		name = "dex_set_tags",
 		category = "Dex",
 		grant = "edit",
-		description = "Add/remove/replace instance tags through Dex history.",
+		description = "Add, remove, or replace CollectionService tags on target instances as an undoable Dex history transaction.",
 	},
 	{
 		name = "dex_set_ui_layout",
@@ -1906,7 +1931,7 @@ local commands = {
 		name = "dex_stop_remote_watch",
 		category = "Dex",
 		grant = "inspect",
-		description = "Disconnect one incoming-event subscription.",
+		description = "Disconnect and release one bridge-owned incoming RemoteEvent or BindableEvent subscription by watchId.",
 	},
 	{
 		name = "dex_stop_screen_recording",
@@ -1918,13 +1943,13 @@ local commands = {
 		name = "dex_stop_watch",
 		category = "Dex",
 		grant = "inspect",
-		description = "Stop and release an activity watch.",
+		description = "Disconnect and release an active bridge-owned instance activity watch by watchId without affecting game listeners.",
 	},
 	{
 		name = "dex_suggest_tools",
 		category = "Dex",
 		grant = "inspect",
-		description = "Find Dex tools by keyword, prioritizing matching command names.",
+		description = "Search and rank relevant Dex MCP commands by keyword, prioritizing exact command-name matches before description matches.",
 	},
 	{
 		name = "dex_summarize_hidden_surfaces",
@@ -1967,7 +1992,7 @@ local commands = {
 		name = "dex_tool_schema",
 		category = "Dex",
 		grant = "inspect",
-		description = "Read one Dex command description, input schema and required grant.",
+		description = "Read the full description, JSON input schema, category, and required permission grant for one named Dex MCP command.",
 	},
 	{
 		name = "dex_trace_call_durations",
@@ -1997,7 +2022,7 @@ local commands = {
 		name = "dex_transform_instances",
 		category = "Dex",
 		grant = "edit",
-		description = "Move/rotate/scale selected geometry through Dex transforms.",
+		description = "Move, rotate, or scale selected 3D geometry in World or Local space through Dex undoable transforms.",
 	},
 	{
 		name = "dex_type_text_box",
@@ -2009,7 +2034,7 @@ local commands = {
 		name = "dex_undo",
 		category = "Dex",
 		grant = "edit",
-		description = "Undo an existing Dex history transaction using the exact index and head returned by dex_get_history.",
+		description = "Undo the latest Dex history transaction when expectedIndex and expectedHead match the current state returned by dex_get_history.",
 	},
 	{
 		name = "dex_validate_references",
@@ -2040,7 +2065,7 @@ local commands = {
 		name = "dex_watch_instance",
 		category = "Dex",
 		grant = "inspect",
-		description = "Start one of at most two bounded activity watches for an object and its descendants.",
+		description = "Start one of at most two bounded ring-buffer watches recording property, attribute, and descendant changes under an instance.",
 	},
 	{
 		name = "dex_watch_remote",
@@ -2070,7 +2095,7 @@ local commands = {
 		name = "dex_write_file",
 		category = "Dex",
 		grant = "execute",
-		description = "Write or replace a UTF-8 text file in the Dex AI workspace.",
+		description = "Create or overwrite a UTF-8 text file (up to 64000 bytes) inside the sandboxed dex-explorer/bridge-files workspace.",
 	},
 	{
 		name = "dex_write_path_value",
@@ -2111,6 +2136,8 @@ local commands = {
 }
 
 return {
+	InitDeps = function() end,
+	InitAfterMain = function() end,
 	Main = function()
 		return commands
 	end,

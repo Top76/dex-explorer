@@ -688,7 +688,21 @@ local function Main()
 		add("get_executor_info", "inspect", function()
 			local capabilities = {}
 			for _, name in
-				{ "firesignal", "fireclickdetector", "fireproximityprompt", "getfpscap", "setfpscap", "setclipboard" }
+				{
+					"firesignal",
+					"fireclickdetector",
+					"fireproximityprompt",
+					"getfpscap",
+					"setfpscap",
+					"setclipboard",
+					"gethiddenproperty",
+					"sethiddenproperty",
+					"isscriptable",
+					"setscriptable",
+					"savefiledialog",
+					"openfiledialog",
+					"openfolderdialog",
+				}
 			do
 				capabilities[name] = type(env[name]) == "function"
 			end

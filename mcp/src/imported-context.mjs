@@ -96,8 +96,14 @@ export function createImportedContext(broker,catalog,inventory,run,options={}){
   if(available.length===1)return {status:'resolved',client:available[0]};
   return available.length>1?{status:'ambiguous',candidates:available}:{status:'none',reason:'no-clients'};
  };
+ const humanTitle=(name,description)=>{
+  const sentence=String(description||'').split(/(?<=[.!?])\s/)[0].replace(/[.!?]+$/,'').trim();
+  const stem=name.replace(/^dex_/,'').replaceAll('_',' ');
+  if(sentence.length>=20&&sentence.length<=92&&sentence.toLowerCase()!==name.toLowerCase())return sentence;
+  return 'Dex '+stem.replace(/\b[a-z]/g,ch=>ch.toUpperCase());
+ };
  const directory=()=>[...catalog.values()].map(tool=>({
-  name:tool.name,title:tool.name,description:tool.description,category:tool.category,input:tool.inputSchema,
+  name:tool.name,title:tool.title||humanTitle(tool.name,tool.description),description:tool.description,category:tool.category,input:tool.inputSchema,
   requiresClient:tool.requiresClient??true,mutatesState:tool.mutatesState??tool.grant!=='inspect',ai:tool.ai,quality:tool.quality,
  }));
  const lookup=name=>directory().find(tool=>tool.name===resolveName(name));

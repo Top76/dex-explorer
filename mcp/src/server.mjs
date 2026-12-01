@@ -36,7 +36,7 @@ export function createMcpServer(broker,options={}){
  };
  register('dex_create_pairing','Create an expiring one-time code to connect Dex to this AI host. Show the code to the user; grants are chosen inside Dex.',z.strictObject({}),'pair',async()=>broker.createPairing());
  register('dex_list_sessions','List paired Dex clients, game identity, permissions and safe connection diagnostics. No secrets are returned.',z.strictObject({}),'inspect',async()=>({sessions:broker.summaries(),diagnostics:broker.getDiagnostics()}));
- register('dex_get_command','Read the known outcome of a prior command without executing it again.',z.strictObject({sessionId:z.uuid(),commandId:z.uuid()}),'inspect',async args=>broker.getCommand(args.sessionId,args.commandId));
+ register('dex_get_command','Read the known execution state and cached result of a previously dispatched commandId without re-running it on the client.',z.strictObject({sessionId:z.uuid().describe('Paired Dex session UUID that owns the command.'),commandId:z.uuid().describe('Previously issued command UUID to inspect.')}),'inspect',async args=>broker.getCommand(args.sessionId,args.commandId));
  for(const tool of TOOLS)register(tool.name,tool.description,tool.schema,tool.grant,(args,ctx)=>broker.execute(tool.name,args,ctx.mcpReq.signal));
  for(const tool of HOST_CAPTURE_TOOLS){
   if(tool.name==='dex_capture_screenshot'){
@@ -69,12 +69,12 @@ export function createMcpServer(broker,options={}){
    return scores.every(Boolean)?[{name:tool.name,category:tool.category,grant:tool.grant,score:scores.reduce((a,b)=>a+b,0)}]:[];
   }).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
  };
- register('dex_list_tools','Browse Dex commands by category or keyword, with pagination.',z.strictObject({search:z.string().max(128).optional(),category:z.string().max(80).optional(),offset:z.number().int().min(0).max(1024).optional(),limit:z.number().int().min(1).max(100).optional()}),'inspect',async args=>{
+ register('dex_list_tools','Browse available Dex MCP commands by category or keyword with bounded pagination, returning tool names, categories, and required grants.',z.strictObject({search:z.string().max(128).optional().describe('Optional space-separated keywords matched against tool names and descriptions.'),category:z.string().max(80).optional().describe('Optional exact category name filter.'),offset:z.number().int().min(0).max(1024).optional().describe('Zero-based result offset for pagination.'),limit:z.number().int().min(1).max(100).optional().describe('Maximum tools returned per page (default 50).')}),'inspect',async args=>{
   const tools=findTools(args),offset=args.offset??0,limit=args.limit??50;
   return {tools:tools.slice(offset,offset+limit),total:tools.length,nextOffset:offset+limit<tools.length?offset+limit:null};
  });
- register('dex_suggest_tools','Find Dex tools by keyword, prioritizing matching command names.',z.strictObject({search:z.string().min(1).max(128),limit:z.number().int().min(1).max(20).optional()}),'inspect',async args=>({tools:findTools(args).slice(0,args.limit??8)}));
- register('dex_tool_schema','Read one Dex command description, input schema and required grant.',z.strictObject({name:z.string().min(1).max(128)}),'inspect',async ({name})=>{
+ register('dex_suggest_tools','Search and rank relevant Dex MCP commands by keyword, prioritizing exact command-name matches before description matches.',z.strictObject({search:z.string().min(1).max(128).describe('Search keywords describing the desired capability.'),limit:z.number().int().min(1).max(20).optional().describe('Maximum ranked tool suggestions to return (default 8).')}),'inspect',async args=>({tools:findTools(args).slice(0,args.limit??8)}));
+ register('dex_tool_schema','Read the full description, JSON input schema, category, and required permission grant for one named Dex MCP command.',z.strictObject({name:z.string().min(1).max(128).describe('Exact Dex MCP tool name (e.g. dex_get_properties).')}),'inspect',async ({name})=>{
   const tool=catalog.get(name);
   if(!tool)throw new BridgeError('unknown_command','Unknown Dex command');
   const {inputSchema,callback,...details}=tool;

@@ -246,6 +246,7 @@ local function CreateModule()
 			title.Visible = not paired
 			code.Visible = not paired
 			code.TextEditable = not model.Busy
+			code.PlaceholderText = model.CanPaste and "Paste pairing code" or "Press Ctrl+V to paste code"
 			pause.Gui.Visible = connected and not collapsed
 			pause.Gui.Text = paused and "Resume" or "Pause"
 			pause:SetEnabled(connected and not model.Busy)
@@ -266,17 +267,18 @@ local function CreateModule()
 					or state == "Connecting"
 					or not model.Busy
 						and client:Supported()
-						and (paste or Apps.BridgeClient.ParseCode(code.Text) ~= nil)
+						and (paste or code.Text == "" or Apps.BridgeClient.ParseCode(code.Text) ~= nil)
 			)
 			details.TextColor3 = muted
-			if state == "Connecting" then
-				details.Text = ""
-			elseif code.Text ~= "" then
-				local valid = Apps.BridgeClient.ParseCode(code.Text) ~= nil
-				details.Text = valid and "Ready to connect" or "Include the port and full code."
-				details.TextColor3 = valid and green or amber
-			else
-				details.Text = ""
+			details.Text = ""
+			if state ~= "Connecting" then
+				if code.Text ~= "" then
+					local valid = Apps.BridgeClient.ParseCode(code.Text) ~= nil
+					details.Text = valid and "Ready to connect" or "Include the port and full code."
+					details.TextColor3 = valid and green or amber
+				elseif not model.CanPaste and client:Supported() then
+					details.Text = "Click the box and press Ctrl+V to paste code."
+				end
 			end
 			for key, control in pairs(buttons) do
 				control:SetOn(model.Grants[key] == true)

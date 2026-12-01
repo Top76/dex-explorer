@@ -125,3 +125,31 @@ globals:
     any: true
   loadstring:
     any: true
+  gethiddenproperty:
+    any: true
+  gethiddenprop:
+    any: true
+  get_hidden_property:
+    any: true
+  sethiddenproperty:
+    any: true
+  sethiddenprop:
+    any: true
+  set_hidden_property:
+    any: true
+  isscriptable:
+    any: true
+  is_scriptable:
+    any: true
+  setscriptable:
+    any: true
+  set_scriptable:
+    any: true
+  savefiledialog:
+    any: true
+  openfiledialog:
+    any: true
+  openfilesdialog:
+    any: true
+  openfolderdialog:
+    any: true

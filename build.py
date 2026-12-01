@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from dataclasses import dataclass
@@ -399,32 +400,54 @@ def run(
 def download_file(url: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     request = urllib.request.Request(url, headers={"User-Agent": "DexExplorer-Builder/2"})
-    with urllib.request.urlopen(request, timeout=60) as response, dest.open("wb") as f:
-        total = int(response.headers.get("Content-Length") or 0)
-        done = 0
-        last_pct = -1
-        while True:
-            block = response.read(1024 * 256)
-            if not block:
-                break
-            f.write(block)
-            done += len(block)
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response, dest.open("wb") as f:
+            total = int(response.headers.get("Content-Length") or 0)
+            done = 0
+            last_pct = -1
+            while True:
+                block = response.read(1024 * 256)
+                if not block:
+                    break
+                f.write(block)
+                done += len(block)
+                if total and sys.stdout.isatty():
+                    pct = int(done * 100 / total)
+                    if pct != last_pct:
+                        width = 28
+                        filled = min(width, int(width * pct / 100))
+                        full, empty = ("━", "─") if UNICODE_UI else ("#", "-")
+                        bar = full * filled + empty * (width - filled)
+                        print(
+                            f"\r    {C.accent}{bar}{C.reset}  {pct:3d}%  "
+                            f"{human_size(done):>8} / {human_size(total):<8}",
+                            end="",
+                            flush=True,
+                        )
+                        last_pct = pct
             if total and sys.stdout.isatty():
-                pct = int(done * 100 / total)
-                if pct != last_pct:
-                    width = 28
-                    filled = min(width, int(width * pct / 100))
-                    full, empty = ("━", "─") if UNICODE_UI else ("#", "-")
-                    bar = full * filled + empty * (width - filled)
-                    print(
-                        f"\r    {C.accent}{bar}{C.reset}  {pct:3d}%  "
-                        f"{human_size(done):>8} / {human_size(total):<8}",
-                        end="",
-                        flush=True,
-                    )
-                    last_pct = pct
-        if total and sys.stdout.isatty():
-            print()
+                print()
+    except urllib.error.URLError:
+        curl_bin = shutil.which("curl.exe") or shutil.which("curl")
+        if not curl_bin:
+            raise
+        subprocess.run(
+            [
+                curl_bin,
+                "--fail",
+                "--location",
+                "--silent",
+                "--show-error",
+                "--max-time",
+                "120",
+                "-A",
+                "DexExplorer-Builder/2",
+                "-o",
+                str(dest),
+                url,
+            ],
+            check=True,
+        )
 
 
 def install_tool_package(tool: str, force: bool = False) -> bool:

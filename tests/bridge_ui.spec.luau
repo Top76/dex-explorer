@@ -399,6 +399,25 @@ assert(
 	"reconnected grants stay visible in the normal permission controls"
 )
 app.Client.Connect = connectMethod
+app.Client.SessionId = nil
+app.Client.State = "Disconnected"
+app.PairingCode.Text = ""
+viewEnv.getclipboard = nil
+service.UserInputService.Focus = nil
+app.SetTab("Connection")
+app.Open()
+assert(
+	app.PairingCode.PlaceholderText == "Press Ctrl+V to paste code"
+		and connection:FindFirstChild("Session").Text == "Click the box and press Ctrl+V to paste code."
+		and service.UserInputService.Focus == app.PairingCode,
+	"executors without getclipboard guide and focus Ctrl+V pairing input"
+)
+service.UserInputService.Focus = nil
+app.ConnectControl.Gui.Activated:Fire()
+assert(
+	service.UserInputService.Focus == app.PairingCode
+		and connection:FindFirstChild("AccessNote").Text:find("Ctrl+V", 1, true)
+)
 Main.Shutdown()
 assert(app.Client.Destroyed, "shutdown owns transport and UI lifetime")
 print(

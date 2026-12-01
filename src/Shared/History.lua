@@ -1,11 +1,11 @@
 --!strict
 
-local Main, Apps, Lib, service
+local Main, Apps, Lib, service, env
 
 ------------------------------ Initialization ------------------------------
 
 local function InitDeps(data)
-	Main, Apps, Lib, service = data.Main, data.Apps, data.Lib, data.service
+	Main, Apps, Lib, service, env = data.Main, data.Apps, data.Lib, data.service, data.env
 end
 ------------------------------ Module ------------------------------
 
@@ -130,7 +130,20 @@ local function CreateModule()
 			and Apps.Explorer.GetHistoryOrder
 			and Apps.Explorer.GetHistoryOrder(obj)
 		return H.Change(key == "Parent" and "Move object" or "Change " .. key, function()
-			return obj[key]
+			local ok, current = pcall(function()
+				return obj[key]
+			end)
+			if ok then
+				return current
+			end
+			local readHidden = (env and env.gethiddenproperty) or gethiddenproperty
+			if type(readHidden) == "function" then
+				local hidOk, hidVal = pcall(readHidden, obj, key)
+				if hidOk then
+					return hidVal
+				end
+			end
+			error(current, 0)
 		end, function(v)
 			local wasDetached = detached[obj]
 			if key == "Parent" then
@@ -139,6 +152,31 @@ local function CreateModule()
 			local ok, err = pcall(function()
 				obj[key] = v
 			end)
+			if not ok and key ~= "Parent" then
+				local writeHidden = (env and env.sethiddenproperty) or sethiddenproperty
+				if type(writeHidden) == "function" then
+					ok, err = pcall(writeHidden, obj, key, v)
+				end
+				if not ok then
+					local setScr = (env and env.setscriptable) or setscriptable
+					if type(setScr) == "function" then
+						local isScr = (env and env.isscriptable) or isscriptable
+						local hadScr, prevScr = false, false
+						if type(isScr) == "function" then
+							hadScr, prevScr = pcall(isScr, obj, key)
+						end
+						local scrOk = pcall(setScr, obj, key, true)
+						if scrOk then
+							ok, err = pcall(function()
+								obj[key] = v
+							end)
+							if hadScr and not prevScr then
+								pcall(setScr, obj, key, false)
+							end
+						end
+					end
+				end
+			end
 			if not ok then
 				detached[obj] = wasDetached
 				error(err, 0)

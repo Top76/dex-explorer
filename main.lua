@@ -41,17 +41,7 @@ cloneref = cloneref
 
 local isFsSupported = readfile and writefile and isfile and isfolder and listfiles and delfile and delfolder
 
-local Main,
-	Explorer,
-	Properties,
-	ScriptViewer,
-	Console,
-	SaveInstance,
-	ModelViewer,
-	DefaultSettings,
-	Notebook,
-	Serializer,
-	Lib
+local Main, Explorer, Properties, ScriptViewer, Console, SaveInstance, ModelViewer, DefaultSettings, Notebook, Serializer, Lib
 local ggv = getgenv or nil
 local API, RMD
 
@@ -534,7 +524,6 @@ Main = (function()
 		Menu = 100000,
 		Core = 101000,
 	}
-
 
 	Main.GetRandomString = function()
 		local output = ""
@@ -1048,7 +1037,9 @@ Main = (function()
 		end
 
 		Main.AppControls[name] = control
-		if control.InitDeps then control.InitDeps(Main.GetInitDeps()) end
+		if control.InitDeps then
+			control.InitDeps(Main.GetInitDeps())
+		end
 		local moduleData = control.Main(Apps)
 		assert(type(moduleData) == "table", `Module {name} must return its API table`)
 		Apps[name] = moduleData
@@ -1141,11 +1132,12 @@ Main = (function()
 			SaveInstance = SaveInstance,
 			ModelViewer = ModelViewer,
 			Notebook = Notebook,
-
 		}
 
 		moduleAppTable = appTable
-		if Main.AppControls.Lib.InitAfterMain then Main.AppControls.Lib.InitAfterMain(appTable) end
+		if Main.AppControls.Lib.InitAfterMain then
+			Main.AppControls.Lib.InitAfterMain(appTable)
+		end
 		for i, v in pairs(Main.ModuleList) do
 			local control = Main.AppControls[v]
 			if control and control.InitAfterMain then
@@ -1195,8 +1187,8 @@ Main = (function()
 		env.appendfile = appendfile
 		env.makefolder = makefolder
 		env.delfile = delfile
-	env.delfolder = delfolder
-	env.listfiles = listfiles
+		env.delfolder = delfolder
+		env.listfiles = listfiles
 		env.loadfile = loadfile
 		env.getcustomasset = getcustomasset or getsynasset or (syn and (syn.getcustomasset or syn.getsynasset))
 		env.executorSaveInstance = saveinstance
@@ -1226,7 +1218,14 @@ Main = (function()
 		env.hookmetamethod = hookmetamethod
 
 		env.getscriptbytecode = getscriptbytecode
-		env.gethiddenproperty = gethiddenproperty or gethiddenprop
+		env.gethiddenproperty = gethiddenproperty or gethiddenprop or get_hidden_property
+		env.sethiddenproperty = sethiddenproperty or sethiddenprop or set_hidden_property
+		env.isscriptable = isscriptable or is_scriptable
+		env.setscriptable = setscriptable or set_scriptable
+		env.savefiledialog = savefiledialog
+		env.openfiledialog = openfiledialog
+		env.openfilesdialog = openfilesdialog
+		env.openfolderdialog = openfolderdialog
 		env.setfflag = setfflag
 		env.protectgui = protect_gui or (syn and syn.protect_gui)
 		env.gethui = gethui
@@ -1263,7 +1262,6 @@ Main = (function()
 
 		env.decompile = decompile
 			or (function()
-
 				if not env.getscriptbytecode then
 					return
 				end
@@ -1323,8 +1321,7 @@ Main = (function()
 		setmetatable(env, nil)
 	end
 
-	Main.IncompatibleTest = function()
-	end
+	Main.IncompatibleTest = function() end
 
 	local function serialize(val)
 		if typeof(val) == "Color3" then
@@ -1385,7 +1382,6 @@ Main = (function()
 		end
 		return pcall(env.writefile, settingsPath, json)
 	end
-
 
 	Main.LoadSettings = function()
 		local s, data = pcall(env.readfile or error, settingsPath)
@@ -3416,7 +3412,6 @@ Main = (function()
 			end,
 		})
 
-
 		Lib.ShowGui(gui)
 	end
 
@@ -3576,7 +3571,6 @@ Main = (function()
 			Output = 4,
 		})
 
-
 		intro.SetProgress(nil, 0.3)
 		if Main.Elevated then
 			intro.SetProgress("Reading dex-explorer/deps_version.dat")
@@ -3660,7 +3654,6 @@ Main = (function()
 		initPanel("SaveInstance", 0.94)
 		initPanel("ModelViewer", 0.95)
 		finishPhase("panels")
-
 
 		Lib.FastWait()
 

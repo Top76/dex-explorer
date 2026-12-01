@@ -62,6 +62,22 @@ assert(fields==49,"every upstream option has a control, plus the separate filena
 local nested=false
 modules.SaveBackend={Run=function() local ok=pcall(save.Export,nil,"again",{}) nested=not ok error("fixture failed") end}
 assert(not pcall(save.Export,nil,"test",{}) and nested and not save.Busy,"errors release busy state; nested saves are rejected")
+env.savefiledialog=function() return "C:\\Executor\\workspace\\exports\\MyPlace.rbxl" end
+local saveWithDialog=(function()
+''' + (root/'src/Apps/SaveInstance/SaveInstance.lua').read_text(encoding='utf-8') + r'''
+end)()
+saveWithDialog.InitDeps(deps)
+local save2=saveWithDialog.Main()
+Lib.PickSavePath=function() return "exports/MyPlace" end
+save2.Init()
+local browseBtn,fileBox
+for _,child in ipairs(save2.Window.GuiElems.Content:GetChildren()) do
+    if child.ClassName=="TextButton" and child.Text=="Browse" then browseBtn=child end
+    if child.ClassName=="TextBox" and child.PlaceholderText=="Automatic file name" then fileBox=child end
+end
+assert(browseBtn and fileBox,"native savefiledialog renders a Browse button beside filename")
+browseBtn.Activated:Fire()
+assert(fileBox.Text=="exports/MyPlace","Browse updates filename from PickSavePath")
 game.HttpGet=originalHttp
 print("PASS: all 50 USSI options, typed expressions, invalid input, lazy pin/cache, provider dispatch, UI toggles and save-error recovery")
 ''')

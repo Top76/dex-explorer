@@ -6,9 +6,11 @@ Run with --publish to update wooxps/dex-explorer.
 import argparse
 import json
 import os
+import shutil
 import subprocess
+import urllib.error
 import urllib.request
-from package_runtime import ROOT, package, loader
+from package_runtime import ROOT, detect_repo_slug, package, loader
 
 
 def main():
@@ -43,13 +45,38 @@ def main():
     if not token:
         raise SystemExit('Git Credential Manager has no GitHub credential.')
     def api(path, data=None):
-        request = urllib.request.Request('https://api.github.com'+path,
-            data=json.dumps(data).encode() if data is not None else None,
-            headers={'Authorization':'Bearer '+token,'User-Agent':'DexExplorer-Publisher',
-                     'Accept':'application/vnd.github+json','Content-Type':'application/json'})
-        with urllib.request.urlopen(request,timeout=30) as response:
-            return json.load(response)
-    repo = api('/repos/wooxps/dex-explorer')
+        url = 'https://api.github.com' + path
+        headers = {
+            'Authorization': 'Bearer ' + token,
+            'User-Agent': 'DexExplorer-Publisher',
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json',
+        }
+        try:
+            request = urllib.request.Request(
+                url,
+                data=json.dumps(data).encode() if data is not None else None,
+                headers=headers,
+            )
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return json.load(response)
+        except urllib.error.URLError:
+            curl_bin = shutil.which('curl.exe') or shutil.which('curl')
+            if not curl_bin:
+                raise
+            cmd = [
+                curl_bin, '--fail', '--silent', '--show-error',
+                '-H', 'Authorization: Bearer ' + token,
+                '-H', 'User-Agent: DexExplorer-Publisher',
+                '-H', 'Accept: application/vnd.github+json',
+            ]
+            if data is not None:
+                cmd += ['-X', 'POST', '-H', 'Content-Type: application/json', '-d', json.dumps(data)]
+            cmd.append(url)
+            res = subprocess.run(cmd, text=True, capture_output=True, check=True)
+            return json.loads(res.stdout)
+    slug = detect_repo_slug()
+    repo = api('/repos/' + slug)
     assert repo['permissions']['push'], 'Repository is not writable'
     assert git('remote','get-url','origin',capture=True)==repo['clone_url'], 'Unexpected Git remote'
     assert git('branch','--show-current',capture=True)=='main', 'Publish from main'

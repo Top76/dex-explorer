@@ -338,7 +338,16 @@ local function Main()
 			for _, key in ipairs(wanted) do
 				local ok, value = pcall(function()
 					property(object, key, false)
-					return codec:Encode(object[key])
+					local directOk, rawValue = pcall(function()
+						return object[key]
+					end)
+					if not directOk and type(env.gethiddenproperty) == "function" then
+						directOk, rawValue = pcall(env.gethiddenproperty, object, key)
+					end
+					if not directOk then
+						error(rawValue, 0)
+					end
+					return codec:Encode(rawValue)
 				end)
 				if ok then
 					result[key] = value

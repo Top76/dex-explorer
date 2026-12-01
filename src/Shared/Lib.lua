@@ -1,6 +1,5 @@
 --!strict
 
-
 ------------------------------ Variables ------------------------------
 
 local Main, Lib, Apps, Settings
@@ -495,7 +494,6 @@ local function CreateModule()
 		}
 	end
 
-
 	Lib.FormatLuaString = (function()
 		local string = string
 		local gsub = string.gsub
@@ -615,7 +613,6 @@ local function CreateModule()
 
 	Lib.ParseXML = (function()
 		local func = function()
-
 			local string, print, pairs = string, print, pairs
 
 			-- http://lua-users.org/wiki/StringTrim
@@ -946,9 +943,80 @@ local function CreateModule()
 		return Lib.LoadCustomAsset(filepath)
 	end
 
+	Lib.NormalizeDialogPath = function(chosen, defaultExt)
+		if type(chosen) ~= "string" then
+			return nil
+		end
+		local normalized = chosen:gsub("\\", "/"):match("^%s*(.-)%s*$")
+		if not normalized or normalized == "" then
+			return nil
+		end
+		local lower = normalized:lower()
+		local wsStart, wsEnd = nil, nil
+		local cursor = 1
+		while true do
+			local s, e = lower:find("/workspace/", cursor, true)
+			if not s then
+				break
+			end
+			wsStart, wsEnd = s, e
+			cursor = e
+		end
+		if wsEnd and wsEnd < #normalized then
+			normalized = normalized:sub(wsEnd + 1)
+		elseif normalized:find("^[A-Za-z]:/") or normalized:sub(1, 1) == "/" then
+			normalized = normalized:match("([^/]+)$") or ""
+		end
+		normalized = normalized:gsub("^/+", ""):gsub("/+$", "")
+		if normalized == "" then
+			return nil
+		end
+		if defaultExt and defaultExt ~= "" and not normalized:match("[^/]+%.[^/]+$") then
+			normalized ..= "." .. defaultExt
+		end
+		return normalized
+	end
+
+	Lib.PickSavePath = function(defaultExt)
+		local fn = env and env.savefiledialog
+		if type(fn) ~= "function" then
+			return nil
+		end
+		local ok, chosen = pcall(fn)
+		if not ok then
+			return nil
+		end
+		return Lib.NormalizeDialogPath(chosen, defaultExt)
+	end
+
+	Lib.PickOpenPath = function(defaultExt)
+		local fn = env and env.openfiledialog
+		if type(fn) ~= "function" then
+			return nil
+		end
+		local ok, chosen = pcall(fn)
+		if not ok then
+			return nil
+		end
+		return Lib.NormalizeDialogPath(chosen, defaultExt)
+	end
+
 	Lib.SaveAsPrompt = function(filename, codeToSave, ext)
-		local d = Apps.StudioPopup.Open("Save As",222)
-		local box = d.input("File name",filename or "",52)
+		local d = Apps.StudioPopup.Open("Save As", 222)
+		local box = d.input("File name", filename or "", 52)
+		local inferredExt = ext or (type(filename) == "string" and filename:match("%.([^%./\\]+)$")) or "txt"
+		if env and type(env.savefiledialog) == "function" then
+			box.Size = UDim2.fromOffset(387, 34)
+			d.button(d.panel, "Browse...", 419, 79, 77, 34, Color3.fromRGB(59, 62, 72), function()
+				if d.busy then
+					return
+				end
+				local picked = Lib.PickSavePath(inferredExt)
+				if picked then
+					box.Text = picked
+				end
+			end)
+		end
 		local function save()
 			local name = box.Text
 			local extension = ext or name:match("%.([^%./\\]+)$") or "txt"
@@ -957,10 +1025,12 @@ local function CreateModule()
 				codeToSave(name)
 			else
 				assert(env.writefile, "This executor does not support writing files")
-				env.writefile(name,codeToSave)
+				env.writefile(name, codeToSave)
 			end
 		end
-		d.bindForm(box,"Save",function() return box.Text ~= "" end,save)
+		d.bindForm(box, "Save", function()
+			return box.Text ~= ""
+		end, save)
 		box:CaptureFocus()
 	end
 
@@ -3109,19 +3179,29 @@ local function CreateModule()
 		local cursorOwner, cursorKey, cursorIcon, cursorSurface, cursorDetector
 		local cursorTarget, cursorProperty, previousIcon, previousEnabled
 		local function clearCursor(owner)
-			if not cursorOwner or (owner and cursorOwner ~= owner) then return end
-			if cursorDetector then cursorDetector:Destroy() end
+			if not cursorOwner or (owner and cursorOwner ~= owner) then
+				return
+			end
+			if cursorDetector then
+				cursorDetector:Destroy()
+			end
 			cursorSurface, cursorDetector = nil, nil
 			if cursorTarget[cursorProperty] == cursorIcon then
 				cursorTarget[cursorProperty] = previousIcon
 			end
-			if not previousEnabled then inputService.MouseIconEnabled = false end
+			if not previousEnabled then
+				inputService.MouseIconEnabled = false
+			end
 			cursorOwner, cursorKey = nil, nil
 		end
 		local function setCursor(owner, key, fallback, surface)
-			if cursorOwner == owner and cursorKey == key and cursorSurface == surface then return true end
+			if cursorOwner == owner and cursorKey == key and cursorSurface == surface then
+				return true
+			end
 			local icon = fallback or (Main.GetStudioAsset and Main.GetStudioAsset(key))
-			if not icon then return false end
+			if not icon then
+				return false
+			end
 			if not cursorOwner then
 				local ok, saved = pcall(function()
 					local original = inputService.MouseIcon
@@ -3135,14 +3215,20 @@ local function CreateModule()
 					mouse.Icon = icon
 				end
 				previousEnabled = inputService.MouseIconEnabled
-				if not previousEnabled then inputService.MouseIconEnabled = true end
+				if not previousEnabled then
+					inputService.MouseIconEnabled = true
+				end
 			else
 				local current = cursorTarget[cursorProperty]
-				if current ~= cursorIcon then previousIcon = current end
+				if current ~= cursorIcon then
+					previousIcon = current
+				end
 				cursorTarget[cursorProperty] = icon
 			end
 			if cursorSurface ~= surface then
-				if cursorDetector then cursorDetector:Destroy() end
+				if cursorDetector then
+					cursorDetector:Destroy()
+				end
 				cursorDetector = nil
 				cursorSurface = surface
 				if surface then
@@ -3161,13 +3247,20 @@ local function CreateModule()
 		end
 		static.SetTextCursor = function(owner, enabled)
 			if enabled and not resizeCursorOwner and not resizeDragOwner then
-				setCursor(owner, "cursor/text_ibeam", "rbxasset://textures/Cursors/KeyboardMouse/IBeamCursor.png", owner)
+				setCursor(
+					owner,
+					"cursor/text_ibeam",
+					"rbxasset://textures/Cursors/KeyboardMouse/IBeamCursor.png",
+					owner
+				)
 			else
 				clearCursor(owner)
 			end
 		end
 		static.SetHandleCursor = function(owner, key, surface)
-			if key and not resizeCursorOwner and not resizeDragOwner and setCursor(owner, key, nil, surface) then return end
+			if key and not resizeCursorOwner and not resizeDragOwner and setCursor(owner, key, nil, surface) then
+				return
+			end
 			clearCursor(owner)
 		end
 		local resizeCursorDirection, resizeCursorGui, resizeCursorImage
@@ -3983,8 +4076,6 @@ local function CreateModule()
 				end)
 			end
 
-
-
 			local ButtonDown = false
 			guiTopBar.MouseButton1Down:Connect(function()
 				ButtonDown = true
@@ -4188,7 +4279,6 @@ local function CreateModule()
 			rightSide.Frame.Size = UDim2.new(0, rightSide.Width, 1, 0)
 			leftSide.Frame.Resizer.Position = UDim2.new(0, leftSide.Width, 0, 0)
 			rightSide.Frame.Resizer.Position = UDim2.new(0, -5, 0, 0)
-
 
 			local leftHidden = #leftSide.Windows == 0 or leftSide.Hidden
 			local rightHidden = #rightSide.Windows == 0 or rightSide.Hidden
@@ -4592,7 +4682,6 @@ local function CreateModule()
 				Lib.ShowGui(visibleWindows[i].Gui)
 				count = count + 1
 			end
-
 		end
 
 		funcs.SetMinimized = function(self, set, mode)
@@ -5987,9 +6076,11 @@ local function CreateModule()
 		stack = stack or ""
 		local spans
 		local function mark(start, kind, last)
-			if last < start then return end
+			if last < start then
+				return
+			end
 			spans = spans or {}
-			spans[start] = {kind, last}
+			spans[start] = { kind, last }
 		end
 		local i = 1
 		while i <= #text do
@@ -5997,19 +6088,21 @@ local function CreateModule()
 			if mode == "L" or mode == "C" then
 				local _, last = text:find(closer, i, true)
 				mark(i, if mode == "L" then 3 else 4, last or #text)
-				if not last then break end
-				stack, closer, i = stack:sub(1,-2), nil, last + 1
+				if not last then
+					break
+				end
+				stack, closer, i = stack:sub(1, -2), nil, last + 1
 			elseif mode == "T" or mode == "'" or mode == '"' then
 				local start = i
 				local delimiter = if mode == "T" then "`" else mode
 				local escapedNewline = false
 				while i <= #text do
-					local c = text:sub(i,i)
+					local c = text:sub(i, i)
 					if c == "\\" then
 						escapedNewline = i == #text
 						i += 2
 					elseif c == delimiter then
-						stack = stack:sub(1,-2)
+						stack = stack:sub(1, -2)
 						i += 1
 						break
 					elseif mode == "T" and c == "{" then
@@ -6018,38 +6111,46 @@ local function CreateModule()
 						i += 1
 					end
 				end
-				mark(start, if mode == "T" then 18 elseif mode == "'" then 2 else 1, math.min(i-1,#text))
-				if mode == "T" and stack:sub(-1) == "T" and text:sub(i,i) == "{" then
-					mark(i,5,i)
+				mark(start, if mode == "T" then 18 elseif mode == "'" then 2 else 1, math.min(i - 1, #text))
+				if mode == "T" and stack:sub(-1) == "T" and text:sub(i, i) == "{" then
+					mark(i, 5, i)
 					stack ..= "{"
 					i += 1
 				elseif mode ~= "T" and stack:sub(-1) == mode and not escapedNewline then
-					stack = stack:sub(1,-2)
+					stack = stack:sub(1, -2)
 				end
 			else
 				local pos = text:find(if stack == "" then "[\"'`%[%-]" else "[\"'`%[%-%{%}]", i)
-				if not pos then break end
+				if not pos then
+					break
+				end
 				i = pos
-				local ch = text:sub(i,i)
-				local comment = text:sub(i,i+1) == "--"
-				local opening = if comment then i+2 else i
+				local ch = text:sub(i, i)
+				local comment = text:sub(i, i + 1) == "--"
+				local opening = if comment then i + 2 else i
 				local _, last, equals = text:find("^%[(=*)%[", opening)
 				if last then
 					stack ..= if comment then "C" else "L"
-					closer = "]"..equals.."]"
+					closer = "]" .. equals .. "]"
 					mark(i, if comment then 4 else 3, last)
 					i = last + 1
 				elseif comment then
-					mark(i,4,#text)
+					mark(i, 4, #text)
 					break
 				elseif ch == "'" or ch == '"' or ch == "`" then
 					stack ..= if ch == "`" then "T" else ch
 					mark(i, if ch == "`" then 18 elseif ch == "'" then 2 else 1, i)
 					i += 1
-					if i > #text and ch ~= "`" then stack = stack:sub(1,-2) end
+					if i > #text and ch ~= "`" then
+						stack = stack:sub(1, -2)
+					end
 				else
-					if ch == "{" then stack ..= "{"
-					elseif ch == "}" then stack = stack:sub(1,-2) mark(i,5,i) end
+					if ch == "{" then
+						stack ..= "{"
+					elseif ch == "}" then
+						stack = stack:sub(1, -2)
+						mark(i, 5, i)
+					end
 					i += 1
 				end
 			end
@@ -6506,9 +6607,7 @@ local function CreateModule()
 						stopDrag = nil
 					end
 					releaseEvent = Main.TrackSignal(service.UserInputService.InputEnded, function(input)
-						if
-							not touch and input.UserInputType == Enum.UserInputType.MouseButton1 or input == touch
-						then
+						if not touch and input.UserInputType == Enum.UserInputType.MouseButton1 or input == touch then
 							stopDrag()
 							obj:SetCopyableSelection()
 							if onClick then
@@ -6518,10 +6617,10 @@ local function CreateModule()
 					end)
 
 					mouseEvent = Main.TrackSignal(service.UserInputService.InputChanged, function(input)
-						if
-							not touch and input.UserInputType == Enum.UserInputType.MouseMovement or input == touch
-						then
-							if touch then pointer = input.Position end
+						if not touch and input.UserInputType == Enum.UserInputType.MouseMovement or input == touch then
+							if touch then
+								pointer = input.Position
+							end
 							local upDelta = pointer.Y - codeFrame.AbsolutePosition.Y
 							local downDelta = pointer.Y - codeFrame.AbsolutePosition.Y - codeFrame.AbsoluteSize.Y
 							local leftDelta = pointer.X - codeFrame.AbsolutePosition.X
@@ -6714,8 +6813,15 @@ local function CreateModule()
 				if service.UserInputService:GetFocusedTextBox() ~= self.GuiElems.EditBox then
 					return
 				end
-				if self.TouchTextInput and not Lib.IsCtrlDown() and (input.KeyCode == Enum.KeyCode.Backspace
-					or input.KeyCode == Enum.KeyCode.Delete or input.KeyCode == Enum.KeyCode.Return) then
+				if
+					self.TouchTextInput
+					and not Lib.IsCtrlDown()
+					and (
+						input.KeyCode == Enum.KeyCode.Backspace
+						or input.KeyCode == Enum.KeyCode.Delete
+						or input.KeyCode == Enum.KeyCode.Return
+					)
+				then
 					return
 				end
 				if self.HandleEditorInput and self:HandleEditorInput(input) then
@@ -6922,7 +7028,8 @@ local function CreateModule()
 			local originalLine = self.Lines[originalRow]
 			local originalCount = #self.Lines
 			local range = self.SelectionRange
-			local singleRow = not range or range[1][1] < 0
+			local singleRow = not range
+				or range[1][1] < 0
 				or range[1][2] == originalRow - 1 and range[2][2] == originalRow - 1
 			self:DeleteRange(nil, true, true)
 			local lines, cursorX, cursorY = self.Lines, self.CursorX, self.CursorY
@@ -7174,7 +7281,7 @@ local function CreateModule()
 			local lastWord = nil
 			local wordBeginsDotted = false
 			local funcStatus = 0
-		local continuation = preHighlights[0]
+			local continuation = preHighlights[0]
 			if continuation then
 				currentType = continuation[1]
 				lastEnding = continuation[2]
@@ -7233,9 +7340,9 @@ local function CreateModule()
 						else
 							currentType = nil
 						end
-					elseif find(char, "%d") or (char == "." and find(sub(lineText,col+1,col+1), "%d")) then
+					elseif find(char, "%d") or (char == "." and find(sub(lineText, col + 1, col + 1), "%d")) then
 						currentType = 6
-						lastEnding = Lib.NumberEnd(lineText,col)
+						lastEnding = Lib.NumberEnd(lineText, col)
 						highlights[col] = 6
 						wordBeginsDotted, lastWord, funcStatus = false, nil, 0
 					elseif find(char, "%p") then
@@ -7315,7 +7422,12 @@ local function CreateModule()
 			end
 			local maxCols = self.MaxTextCols
 			local lines = self.Lines
-			if self.ProcessedText and changedRow and previousLine and (#previousLine < maxCols or #lines[changedRow] >= maxCols) then
+			if
+				self.ProcessedText
+				and changedRow
+				and previousLine
+				and (#previousLine < maxCols or #lines[changedRow] >= maxCols)
+			then
 				maxCols = math.max(maxCols, #lines[changedRow])
 			else
 				maxCols = 0
@@ -10217,7 +10329,6 @@ local function CreateModule()
 				end)
 			end
 
-
 			local function updateHue(str)
 				local num = tonumber(str)
 				if num then
@@ -12433,7 +12544,8 @@ local function CreateModule()
 				self.Combo = self.Combo + 1
 				self.ClickId = tick()
 
-				local touchPress = button == 1 and service.UserInputService.TouchEnabled
+				local touchPress = button == 1
+					and service.UserInputService.TouchEnabled
 					and service.UserInputService:GetLastInputType() == Enum.UserInputType.Touch
 				local press = { Combo = self.Combo }
 				self.ActivePresses[button] = press
@@ -12454,8 +12566,10 @@ local function CreateModule()
 
 				local release
 				release = Main.TrackSignal(service.UserInputService.InputEnded, function(input)
-					if input.UserInputType == Enum.UserInputType["MouseButton" .. button]
-						or touchPress and input.UserInputType == Enum.UserInputType.Touch then
+					if
+						input.UserInputType == Enum.UserInputType["MouseButton" .. button]
+						or touchPress and input.UserInputType == Enum.UserInputType.Touch
+					then
 						release:Disconnect()
 						self.ActivePresses[button] = nil
 						if not press.Held and item.Parent and Lib.CheckMouseInGui(item) then
@@ -12475,8 +12589,13 @@ local function CreateModule()
 
 			local cons = {}
 			cons[1] = item.MouseButton1Down:Connect(function(X, Y)
-				if self.OnTouchTap and service.UserInputService.TouchEnabled
-					and service.UserInputService:GetLastInputType() == Enum.UserInputType.Touch then return end
+				if
+					self.OnTouchTap
+					and service.UserInputService.TouchEnabled
+					and service.UserInputService:GetLastInputType() == Enum.UserInputType.Touch
+				then
+					return
+				end
 				self:Trigger(item, 1, X, Y)
 			end)
 			cons[2] = item.MouseButton2Down:Connect(function(X, Y)
@@ -12491,7 +12610,12 @@ local function CreateModule()
 					end
 				end)
 				cons[4] = item.TouchLongPress:Connect(function(points, state)
-					if state == Enum.UserInputState.Begin and #points == 1 and pressed and pressed == self.TouchTarget(item) then
+					if
+						state == Enum.UserInputState.Begin
+						and #points == 1
+						and pressed
+						and pressed == self.TouchTarget(item)
+					then
 						held = true
 						self:OnTouchHold(item, points[1])
 					end

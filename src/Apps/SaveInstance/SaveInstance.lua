@@ -285,8 +285,28 @@ local function CreateModule()
 			showDropdown(menu, scopeButton)
 		end)
 		dropdownArrow(scopeButton)
-		filename = textbox(content, "Automatic file name", UDim2.fromOffset(12, 80), UDim2.new(1, -24, 0, 28))
+		local hasNativeSaveDialog = type(env.savefiledialog) == "function"
+		filename = textbox(
+			content,
+			"Automatic file name",
+			UDim2.fromOffset(12, 80),
+			UDim2.new(1, hasNativeSaveDialog and -100 or -24, 0, 28)
+		)
 		filename.Text = type(raw.FilePath) == "string" and raw.FilePath or "Place_" .. game.PlaceId .. "_{TIMESTAMP}"
+		if hasNativeSaveDialog then
+			button(content, "Browse", UDim2.new(1, -80, 0, 80), UDim2.fromOffset(68, 28), function()
+				local picked = Lib.PickSavePath and Lib.PickSavePath()
+				if not picked then
+					local ok, chosen = pcall(env.savefiledialog)
+					if ok and type(chosen) == "string" and chosen ~= "" then
+						picked = chosen:gsub("\\", "/"):match("([^/]+)$")
+					end
+				end
+				if picked and picked ~= "" then
+					filename.Text = picked:gsub("%.rbxlx?$", "")
+				end
+			end)
+		end
 		Lib.StudioTooltip(
 			filename,
 			"File name or workspace-relative folder/path. Leave blank for USSI's automatic name. {TIMESTAMP} adds the current date and time."

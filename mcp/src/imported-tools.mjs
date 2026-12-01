@@ -2,6 +2,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import * as z from 'zod/v4';
 import {BridgeError,validateJson} from './protocol.mjs';
 import {createImportedContext} from './imported-context.mjs';
+import {adaptImportedTool} from './executor-adapters.mjs';
 import inventory from '../third-party/executor-mcp/catalog.json' with {type:'json'};
 import {importedTools} from '../third-party/executor-mcp/tools.mjs';
 
@@ -105,7 +106,8 @@ return chunk()
 export function registerImportedTools(register,broker,catalog=new Map(),options={}){
  const host=createImportedContext(broker,catalog,inventory,runImported,options);
  const orchestrators=new Set(['agent-run','smart-task','session-replay','script','script-fanout','playbook-run']);
- for(const tool of importedTools){
+ for(const rawTool of importedTools){
+  const tool=adaptImportedTool(rawTool);
   const name='dex_'+tool.name.replaceAll('-','_');
   const original=tool.input.shape;
   const schema=original.sessionId
@@ -144,7 +146,7 @@ export function registerImportedTools(register,broker,catalog=new Map(),options=
   };
   register(name,tool.description,schema,grant,callback,tool.category);
   const entry=catalog.get(name);
-  if(entry)Object.assign(entry,{requiresClient:tool.requiresClient,mutatesState:tool.mutatesState,ai:tool.ai,quality:tool.quality});
+  if(entry)Object.assign(entry,{title:tool.title,requiresClient:tool.requiresClient,mutatesState:tool.mutatesState,ai:tool.ai,quality:tool.quality});
  }
  return host;
 }

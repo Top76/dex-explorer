@@ -64,12 +64,33 @@ def package():
     return manifest
 
 
-def loader(ref):
+def detect_repo_slug(default='Top76/dex-explorer'):
+    import subprocess
+    try:
+        url = subprocess.run(
+            ['git', 'remote', 'get-url', 'origin'],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+            check=True,
+        ).stdout.strip()
+        for prefix in ('https://github.com/', 'git@github.com:'):
+            if url.startswith(prefix):
+                slug = url[len(prefix):].removesuffix('.git').strip('/')
+                if '/' in slug:
+                    return slug
+    except Exception:
+        pass
+    return default
+
+
+def loader(ref, slug=None):
     assert len(ref) == 40 and all(c in '0123456789abcdef' for c in ref)
+    repo_slug = slug or detect_repo_slug()
     return '''--!strict
 
 local ref="'''+ref+'''"
-local base="https://raw.githubusercontent.com/wooxps/dex-explorer/"..ref.."/"
+local base="https://raw.githubusercontent.com/'''+repo_slug+'''/"..ref.."/"
 local path="dex-explorer/runtime/"..ref..".lua"
 local chunk
 if type(readfile)=="function" then

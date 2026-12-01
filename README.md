@@ -24,7 +24,7 @@
 Paste this into your executor.
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/wooxps/dex-explorer/main/loader.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/Top76/dex-explorer/main/loader.lua"))()
 ```
 
 <p align="center">

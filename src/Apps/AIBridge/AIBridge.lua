@@ -92,6 +92,17 @@ local function CreateModule()
 			activity:Update(client.Recent, client.ActivityVersion)
 		elseif value == "Commands" and commands and client then
 			commands:Update(client.CommandCatalog, client.PolicyPending, client.State, client.ToolControls)
+		elseif
+			value == "Connection"
+			and connection
+			and client
+			and not client.SessionId
+			and client.State == "Disconnected"
+			and connection.Code.Text == ""
+			and type(env.getclipboard) ~= "function"
+			and connection.Code.CaptureFocus
+		then
+			pcall(connection.Code.CaptureFocus, connection.Code)
 		end
 	end
 	local function disconnect()
@@ -113,15 +124,24 @@ local function CreateModule()
 			return
 		end
 		local code = connection.Code.Text
-		if useClipboard and code == "" and type(env.getclipboard) == "function" then
-			local ok, value = pcall(env.getclipboard)
-			if not ok or type(value) ~= "string" or not Apps.BridgeClient.ParseCode(value) then
-				pairingError = "No pairing code on the clipboard."
-				render()
+		if useClipboard and code == "" then
+			if type(env.getclipboard) == "function" then
+				local ok, value = pcall(env.getclipboard)
+				if not ok or type(value) ~= "string" or not Apps.BridgeClient.ParseCode(value) then
+					pairingError = "No pairing code on the clipboard."
+					render()
+					return
+				end
+				code = value:match("^%s*(.-)%s*$")
+				connection.Code.Text = code
+			else
+				pairingError = nil
+				if connection.Code.CaptureFocus then
+					pcall(connection.Code.CaptureFocus, connection.Code)
+				end
+				feedback("Press Ctrl+V to paste the pairing code, then press Enter.")
 				return
 			end
-			code = value:match("^%s*(.-)%s*$")
-			connection.Code.Text = code
 		end
 		if not Apps.BridgeClient.ParseCode(code) then
 			pairingError = "Enter the full pairing code."
@@ -182,6 +202,16 @@ local function CreateModule()
 		if window then
 			render()
 			window:Show()
+			if
+				tab == "Connection"
+				and not client.SessionId
+				and client.State == "Disconnected"
+				and connection.Code.Text == ""
+				and type(env.getclipboard) ~= "function"
+				and connection.Code.CaptureFocus
+			then
+				pcall(connection.Code.CaptureFocus, connection.Code)
+			end
 			return
 		end
 		ui = Apps.BridgeUI.Create(true)
@@ -352,6 +382,16 @@ local function CreateModule()
 		switch(tab)
 		render()
 		window:Show()
+		if
+			tab == "Connection"
+			and not client.SessionId
+			and client.State == "Disconnected"
+			and connection.Code.Text == ""
+			and type(env.getclipboard) ~= "function"
+			and connection.Code.CaptureFocus
+		then
+			pcall(connection.Code.CaptureFocus, connection.Code)
+		end
 	end
 	function app.Hide()
 		if window then

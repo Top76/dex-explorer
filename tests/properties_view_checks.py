@@ -287,6 +287,47 @@ assert(rowLine.Size.Y.Offset == 1 and rowLine.Position.Y.Scale == 1 and rowLine.
 assert(columnLine.Size.X.Offset == 1 and columnLine.Position.X.Offset == 0 and columnLine.Size.Y.Scale == 1)
 end
 """
+program += (
+    "\ndo\nlocal ReaderMod=(function()\n"
+    + (ROOT / "src/Apps/Properties/Adapters/PropertyReader.lua").read_text(encoding="utf-8")
+    + "\nend)().Main()\nlocal HistoryMod=(function()\n"
+    + (ROOT / "src/Shared/History.lua").read_text(encoding="utf-8")
+    + "\nend)()\n"
+    + r"""
+local hiddenStore = { Massless = false }
+local fakeObj = setmetatable({ ClassName = "Part", Parent = nil }, {
+    __index = function(self, key)
+        if key == "Massless" then error("NotScriptable") end
+        return rawget(self, key)
+    end,
+    __newindex = function(self, key, val)
+        if key == "Massless" then error("NotScriptable") end
+        rawset(self, key, val)
+    end,
+})
+local hiddenEnv = {
+    gethiddenproperty = function(_, key)
+        if hiddenStore[key] ~= nil then return hiddenStore[key] end
+        error("unknown")
+    end,
+    sethiddenproperty = function(_, key, val)
+        hiddenStore[key] = val
+        return true
+    end,
+}
+local reader = ReaderMod.Create({ TypeNames = {}, ReadHiddenProperty = hiddenEnv.gethiddenproperty })
+assert(reader.Read({ Name = "Massless", Class = "Part" }, fakeObj) == false, "PropertyReader falls back to gethiddenproperty")
+HistoryMod.InitDeps({ Main = Main, Apps = {}, Lib = Lib, service = service, env = hiddenEnv })
+local H = HistoryMod.Main()
+H.Set(fakeObj, "Massless", true)
+assert(hiddenStore.Massless == true and H.CanUndo(), "History.Set writes hidden property via sethiddenproperty")
+H.Undo()
+assert(hiddenStore.Massless == false and H.CanRedo(), "History.Undo restores hidden property")
+H.Redo()
+assert(hiddenStore.Massless == true, "History.Redo reapplies hidden property")
+end
+"""
+)
 with tempfile.TemporaryDirectory() as d:
  p=Path(d)/'check.luau';p.write_text(program,encoding='utf-8')
  try:subprocess.run([str(ROOT/'.tools/bin/luau.exe'),str(p)],check=True)

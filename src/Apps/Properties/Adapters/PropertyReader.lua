@@ -60,6 +60,9 @@ local function Main()
 				value = readUniqueId(object, readProperty, readHiddenProperty)
 			else
 				local success, result = pcall(readProperty, object, property.Name)
+				if not success and readHiddenProperty then
+					success, result = pcall(readHiddenProperty, object, property.Name)
+				end
 				if not success then
 					return nil
 				end
