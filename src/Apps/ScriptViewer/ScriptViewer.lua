@@ -1215,6 +1215,9 @@ local function CreateModule()
 				return
 			end
 			local source = codeFrame:GetText()
+			local document = ScriptViewer.ActiveDocument
+			local owner = document and document.script
+			local bindOwner = owner ~= nil and service.RunService:IsStudio()
 			message("Running…")
 			task.spawn(function()
 				local ok, fn, err = pcall(env.loadstring, source)
@@ -1222,7 +1225,13 @@ local function CreateModule()
 					message("Compile error: " .. tostring(ok and err or fn), true)
 					return
 				end
-				local success, result = pcall(fn)
+				local success, result = pcall(function()
+					if bindOwner then
+						local globals = getfenv(fn)
+						setfenv(fn, setmetatable({ script = owner }, { __index = globals, __newindex = globals }))
+					end
+					return fn()
+				end)
 				message(success and "Execution completed" or "Runtime error: " .. tostring(result), not success)
 			end)
 		end, env.loadstring ~= nil)

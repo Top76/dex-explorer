@@ -121,6 +121,31 @@ deps.env.loadstring = function()
 end
 run.MouseButton1Click:Fire()
 assert(named("Status").Text == "Execution completed", "successful run status")
+do
+	local previousCompiler, previousService = deps.env.loadstring, service.RunService
+	service.RunService = setmetatable({IsStudio = function() return true end}, {__index = previousService})
+	deps.env.loadstring = function(text)
+		return setfenv(assert(loadstring(text)), {script = {}, assert = assert, select = select})
+	end
+	local owner = Instance.new("LocalScript")
+	local child = Instance.new("Folder")
+	child.Name, child.Parent = "ex", owner
+	owner.WaitForChild = function(self, name)
+		assert(self == owner)
+		return self:FindFirstChild(name)
+	end
+	local tab = editor.OpenDocument(owner, "Owner context", [[
+		local ex = "ex"
+		assert(script:WaitForChild(ex).Parent == script)
+		assert(select("#", ...) == 0)
+		do local script = "shadow" assert(script == "shadow") end
+	]], owner)
+	run.MouseButton1Click:Fire()
+	assert(named("Status").Text == "Execution completed", named("Status").Text)
+	editor.CloseDocument(tab)
+	editor.SelectDocument(other)
+	deps.env.loadstring, service.RunService = previousCompiler, previousService
+end
 print(
 	"PASS: actual editor tabs, caret retention, undo/redo, find, literal replacements, CRLF, go-to-line, closed-tab recovery and execution errors"
 )
