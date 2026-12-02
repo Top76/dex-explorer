@@ -29,6 +29,14 @@ globals:
     any: true
   getsynasset:
     any: true
+  writecustomasset:
+    any: true
+  write_custom_asset:
+    any: true
+  writesynasset:
+    any: true
+  write_syn_asset:
+    any: true
   gethsfuncs:
     any: true
   saveinstance:

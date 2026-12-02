@@ -1190,7 +1190,53 @@ Main = (function()
 		env.delfolder = delfolder
 		env.listfiles = listfiles
 		env.loadfile = loadfile
-		env.getcustomasset = getcustomasset or getsynasset or (syn and (syn.getcustomasset or syn.getsynasset))
+		local rawGetCustomAsset = getcustomasset or getsynasset or (syn and (syn.getcustomasset or syn.getsynasset))
+		local rawWriteCustomAsset = writecustomasset
+			or write_custom_asset
+			or writesynasset
+			or write_syn_asset
+			or (syn and (syn.write_custom_asset or syn.writesynasset))
+		env.writecustomasset = rawWriteCustomAsset
+		if type(rawGetCustomAsset) == "function" or type(rawWriteCustomAsset) == "function" then
+			env.getcustomasset = function(path)
+				if type(rawGetCustomAsset) == "function" then
+					local ok, uri = pcall(rawGetCustomAsset, path)
+					if ok and type(uri) == "string" and uri ~= "" then
+						return uri
+					end
+				end
+				local flat = tostring(path):gsub("\\", "/"):match("([^/]+)$") or "dex_asset.bin"
+				if type(rawWriteCustomAsset) == "function" and type(env.readfile) == "function" then
+					local okRead, content = pcall(env.readfile, path)
+					if okRead and type(content) == "string" then
+						local okWrite, uri = pcall(rawWriteCustomAsset, flat, content)
+						if okWrite and type(uri) == "string" and uri ~= "" then
+							return uri
+						end
+					end
+				end
+				if
+					type(rawGetCustomAsset) == "function"
+					and type(env.readfile) == "function"
+					and type(env.writefile) == "function"
+				then
+					local okRead, content = pcall(env.readfile, path)
+					if okRead and type(content) == "string" then
+						local tempPath = "__dex_" .. flat
+						if pcall(env.writefile, tempPath, content) then
+							local okAsset, uri = pcall(rawGetCustomAsset, tempPath)
+							if type(env.delfile) == "function" then
+								pcall(env.delfile, tempPath)
+							end
+							if okAsset and type(uri) == "string" and uri ~= "" then
+								return uri
+							end
+						end
+					end
+				end
+				error("Failed to publish custom asset: " .. tostring(path), 0)
+			end
+		end
 		env.executorSaveInstance = saveinstance
 		env.saveinstance = function(object, filePath, options)
 			assert(Apps.SaveInstance, "Save Instance is not ready")
@@ -3417,10 +3463,14 @@ Main = (function()
 
 	Main.StudioAssets = {}
 	Main.SetupStudioAssets = function()
-		if not StudioAssetData or not StudioAssetData.files or not env.writefile or not env.getcustomasset then
+		if
+			not StudioAssetData
+			or not StudioAssetData.files
+			or (not env.writecustomasset and (not env.writefile or not env.getcustomasset))
+		then
 			return
 		end
-		if env.makefolder then
+		if env.makefolder and not env.writecustomasset then
 			for _, path in ipairs({ "dex-explorer", "dex-explorer/assets", "dex-explorer/assets/studio" }) do
 				pcall(env.makefolder, path)
 			end
@@ -3431,7 +3481,7 @@ Main = (function()
 		if cached ~= nil then
 			return cached or nil
 		end
-		if not StudioAssetData or not env.writefile or not env.getcustomasset then
+		if not StudioAssetData or (not env.writecustomasset and (not env.writefile or not env.getcustomasset)) then
 			return nil
 		end
 		local data = StudioAssetData.files[key]
@@ -3439,16 +3489,36 @@ Main = (function()
 			return nil
 		end
 		local filename = (StudioAssetData.version .. "_" .. key):gsub("[^%w%._%-]", "_") .. ".png"
-		local path = "dex-explorer/assets/studio/" .. filename
-		local ok, asset = pcall(function()
-			if not env.isfile or not env.isfile(path) then
-				env.writefile(path, data)
+		if type(env.writecustomasset) == "function" then
+			local okDirect, directAsset = pcall(env.writecustomasset, filename, data)
+			if okDirect and type(directAsset) == "string" and directAsset ~= "" then
+				Main.StudioAssets[key] = directAsset
+				return directAsset
 			end
-			return env.getcustomasset(path)
-		end)
-		if ok and type(asset) == "string" and asset ~= "" then
-			Main.StudioAssets[key] = asset
-			return asset
+		end
+		if env.writefile and env.getcustomasset then
+			local path = "dex-explorer/assets/studio/" .. filename
+			local ok, asset = pcall(function()
+				if not env.isfile or not env.isfile(path) then
+					env.writefile(path, data)
+				end
+				return env.getcustomasset(path)
+			end)
+			if not ok or type(asset) ~= "string" or asset == "" then
+				local tempPath = "__dex_" .. filename
+				ok, asset = pcall(function()
+					env.writefile(tempPath, data)
+					local resolved = env.getcustomasset(tempPath)
+					if type(env.delfile) == "function" then
+						pcall(env.delfile, tempPath)
+					end
+					return resolved
+				end)
+			end
+			if ok and type(asset) == "string" and asset ~= "" then
+				Main.StudioAssets[key] = asset
+				return asset
+			end
 		end
 		Main.StudioAssets[key] = false
 		return nil
